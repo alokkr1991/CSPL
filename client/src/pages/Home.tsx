@@ -143,7 +143,11 @@ export default function Home() {
           results.data.forEach((row: any) => {
             // Handle various possible column names from different report exports
             const name = row['Agent Name'] || row['Name'] || row['Agent'] || row['Case Owner: Full Name'];
-            const team = row['Team'] || row['Teams'] || 'Customer Support';
+            
+            // Look up existing agent to preserve their assigned team
+            const existingAgent = newAgentsMap.get(name);
+            const team = existingAgent ? existingAgent.team : (row['Team'] || row['Teams'] || 'Unassigned');
+            
             const scoreType = row['Score Type'] || row['Source'] || 'Survey';
             const score = parseInt(row['Score'] || row['Rating'] || row['Survey Response']);
 
@@ -153,7 +157,7 @@ export default function Home() {
               newAgentsMap.set(name, {
                 id: Math.random().toString(),
                 name,
-                team,
+                team, // This uses the team logic we defined above
                 photo: `https://i.pravatar.cc/150?u=${name}`,
                 csatSurvey: 0,
                 csatEmail: 0,
