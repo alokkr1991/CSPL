@@ -1,6 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, ilike } from "drizzle-orm";
 import { db } from "./db";
 import { agents, scores, type InsertAgent, type Agent, type InsertScore, type Score } from "@shared/schema";
+
+function normalizeStr(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
 
 export interface IStorage {
   getAgents(): Promise<Agent[]>;
@@ -27,8 +31,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAgentByName(name: string): Promise<Agent | undefined> {
-    const [agent] = await db.select().from(agents).where(eq(agents.name, name));
-    return agent;
+    const [exact] = await db.select().from(agents).where(eq(agents.name, name));
+    if (exact) return exact;
+    
+    const allAgents = await db.select().from(agents);
+    const normalized = normalizeStr(name);
+    return allAgents.find(a => normalizeStr(a.name) === normalized);
   }
 
   async createAgent(agent: InsertAgent): Promise<Agent> {
