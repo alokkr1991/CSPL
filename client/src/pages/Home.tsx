@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { 
   Trophy, 
   Plus, 
@@ -12,7 +12,8 @@ import {
   Upload,
   BarChart3,
   Calendar as CalendarIcon,
-  Download
+  Download,
+  Share2
 } from "lucide-react";
 import { 
   Dialog, 
@@ -64,7 +65,20 @@ const INITIAL_AGENTS = [
 ];
 
 export default function Home() {
-  const [agents, setAgents] = useState<any[]>(INITIAL_AGENTS);
+  const [agents, setAgents] = useState<any[]>(() => {
+    const saved = localStorage.getItem('csat_agents');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch(e) {}
+    }
+    return INITIAL_AGENTS;
+  });
+
+  useEffect(() => {
+    localStorage.setItem('csat_agents', JSON.stringify(agents));
+  }, [agents]);
+
   const [dateFilter, setDateFilter] = useState("all");
   const [dateRange, setDateRange] = useState<any>({ from: undefined, to: undefined });
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -333,6 +347,15 @@ export default function Home() {
     document.body.removeChild(a);
   };
 
+  const shareLeaderboard = () => {
+    const url = `${window.location.origin}/leaderboard`;
+    navigator.clipboard.writeText(url);
+    toast({
+      title: "Link Copied!",
+      description: "Read-only leaderboard link copied to clipboard.",
+    });
+  };
+
   // Sort agents by earnings
   const sortedAgents = [...agents].sort((a, b) => {
     return calculateStats(b).earnings - calculateStats(a).earnings;
@@ -417,6 +440,10 @@ export default function Home() {
             )}
 
             <div className="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+
+            <Button variant="outline" className="hidden md:flex gap-2" onClick={shareLeaderboard}>
+              <Share2 className="w-4 h-4" /> Share View
+            </Button>
 
             <Button variant="outline" className="hidden md:flex gap-2" onClick={downloadReport}>
               <Download className="w-4 h-4" /> Download Report
