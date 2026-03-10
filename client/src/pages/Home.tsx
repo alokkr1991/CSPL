@@ -11,7 +11,7 @@ import {
   Camera,
   Upload,
   BarChart3,
-  FileSpreadsheet,
+  Calendar as CalendarIcon,
   Download
 } from "lucide-react";
 import { 
@@ -27,6 +27,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
 import Papa from "papaparse";
 import { 
@@ -39,30 +41,32 @@ import {
   ResponsiveContainer,
   Legend
 } from 'recharts';
+import { 
+  format, 
+  isToday, 
+  isThisWeek, 
+  isThisMonth, 
+  isThisQuarter, 
+  subWeeks, 
+  subMonths, 
+  isSameWeek, 
+  isSameMonth,
+  isWithinInterval 
+} from "date-fns";
 
 // Initial mock data based on provided CSV
 const INITIAL_AGENTS = [
-  { id: "1", name: "Abraham Mendez", photo: "https://i.pravatar.cc/150?u=abraham", team: "PHLY", csatSurvey: 9, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "2", name: "Sherlyn Barros", photo: "https://i.pravatar.cc/150?u=sherlyn", team: "PHLY", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "3", name: "Skylar Sanchez", photo: "https://i.pravatar.cc/150?u=skylar", team: "PHLY", csatSurvey: 8, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "4", name: "Santiago Urbizu", photo: "https://i.pravatar.cc/150?u=santiago", team: "SMB", csatSurvey: 14, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "5", name: "Alan Lopez", photo: "https://i.pravatar.cc/150?u=alan", team: "SMB", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "6", name: "Ivan Garcia", photo: "https://i.pravatar.cc/150?u=ivan", team: "ETS", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "7", name: "Ned Bryer", photo: "https://i.pravatar.cc/150?u=ned", team: "SMB", csatSurvey: 1, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "8", name: "Abel Reyes", photo: "https://i.pravatar.cc/150?u=abel", team: "ETS", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 2 },
-  { id: "9", name: "Richard Roy", photo: "https://i.pravatar.cc/150?u=richard", team: "ETS", csatSurvey: 5, csatEmail: 0, neutral: 0, dsat: 1 },
-  { id: "10", name: "Rio Ortega", photo: "https://i.pravatar.cc/150?u=rio", team: "SMB", csatSurvey: 5, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "11", name: "Arturo Rodriguez", photo: "https://i.pravatar.cc/150?u=arturo", team: "SMB", csatSurvey: 4, csatEmail: 0, neutral: 0, dsat: 2 },
-  { id: "12", name: "James Rick", photo: "https://i.pravatar.cc/150?u=james", team: "SMB", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "13", name: "Glen Perez", photo: "https://i.pravatar.cc/150?u=glen", team: "SMB", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "14", name: "Aaron Witrago", photo: "https://i.pravatar.cc/150?u=aaron", team: "ETS", csatSurvey: 1, csatEmail: 0, neutral: 1, dsat: 0 },
-  { id: "15", name: "Uno Rosario", photo: "https://i.pravatar.cc/150?u=uno", team: "PHLY", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "16", name: "Sid Garcia", photo: "https://i.pravatar.cc/150?u=sid", team: "SMB", csatSurvey: 1, csatEmail: 0, neutral: 0, dsat: 0 },
-  { id: "17", name: "Gabriel Silva", photo: "https://i.pravatar.cc/150?u=gabriel", team: "SMB", csatSurvey: 1, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "1", name: "Abraham Mendez", photo: "https://i.pravatar.cc/150?u=abraham", team: "PHLY", scores: [{ type: 'survey', value: 10, date: new Date().toISOString() }, { type: 'survey', value: 9, date: new Date().toISOString() }] },
+  { id: "2", name: "Sherlyn Barros", photo: "https://i.pravatar.cc/150?u=sherlyn", team: "PHLY", scores: [{ type: 'survey', value: 9, date: new Date().toISOString() }] },
+  { id: "3", name: "Skylar Sanchez", photo: "https://i.pravatar.cc/150?u=skylar", team: "PHLY", scores: [{ type: 'survey', value: 10, date: new Date().toISOString() }] },
+  { id: "4", name: "Santiago Urbizu", photo: "https://i.pravatar.cc/150?u=santiago", team: "SMB", scores: [{ type: 'survey', value: 10, date: new Date().toISOString() }] },
+  { id: "5", name: "Alan Lopez", photo: "https://i.pravatar.cc/150?u=alan", team: "SMB", scores: [{ type: 'survey', value: 10, date: new Date().toISOString() }] },
 ];
 
 export default function Home() {
-  const [agents, setAgents] = useState(INITIAL_AGENTS);
+  const [agents, setAgents] = useState<any[]>(INITIAL_AGENTS);
+  const [dateFilter, setDateFilter] = useState("all");
+  const [dateRange, setDateRange] = useState<any>({ from: undefined, to: undefined });
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
   const [isManualUpdateOpen, setIsManualUpdateOpen] = useState(false);
@@ -74,38 +78,82 @@ export default function Home() {
     name: "",
     photo: "",
     team: "Customer Support",
-    csatSurvey: 0,
-    csatEmail: 0,
-    neutral: 0,
-    dsat: 0
   });
 
   // Form states specifically for manual score updates
   const [manualUpdateData, setManualUpdateData] = useState({
     agentId: "",
     emailCsats: 0,
-    dsat: 0 // Escalations count as DSATs
+    dsat: 0, // Escalations count as DSATs
+    date: new Date().toISOString().split('T')[0]
   });
 
   const calculateStats = (agent: any) => {
-    const totalCsat = agent.csatSurvey + agent.csatEmail;
+    let filteredScores = agent.scores || [];
+    
+    if (dateFilter !== 'all') {
+      const now = new Date();
+      filteredScores = filteredScores.filter((score: any) => {
+        const d = new Date(score.date);
+        switch(dateFilter) {
+          case 'today': return isToday(d);
+          case 'thisWeek': return isThisWeek(d);
+          case 'lastWeek': return isSameWeek(d, subWeeks(now, 1));
+          case 'thisMonth': return isThisMonth(d);
+          case 'lastMonth': return isSameMonth(d, subMonths(now, 1));
+          case 'thisQuarter': return isThisQuarter(d);
+          case 'custom':
+            if (dateRange?.from && dateRange?.to) {
+              return isWithinInterval(d, { start: dateRange.from, end: dateRange.to });
+            }
+            return true;
+          default: return true;
+        }
+      });
+    }
+
+    let csatSurvey = 0, csatEmail = 0, neutral = 0, dsat = 0;
+    
+    filteredScores.forEach((s: any) => {
+      if (s.type === 'escalation') dsat += s.count || 1;
+      else if (s.type === 'email' && s.value === undefined) {
+         // Direct manual email CSAT add without score value
+         csatEmail += s.count || 1;
+      }
+      else {
+        if (s.value >= 9) {
+          if (s.type === 'email') csatEmail++;
+          else csatSurvey++;
+        } else if (s.value >= 7) {
+          neutral++;
+        } else {
+          dsat++;
+        }
+      }
+    });
+
+    const totalCsat = csatSurvey + csatEmail;
     // For every DSAT, 1 CSAT is deducted
-    const effectiveCsat = Math.max(0, totalCsat - agent.dsat);
+    const effectiveCsat = Math.max(0, totalCsat - dsat);
     const earnings = effectiveCsat * 100;
     
     return {
-      totalCsat,
-      effectiveCsat,
-      earnings
+      csatSurvey: csatSurvey || 0, 
+      csatEmail: csatEmail || 0, 
+      neutral: neutral || 0, 
+      dsat: dsat || 0,
+      totalCsat: totalCsat || 0, 
+      effectiveCsat: effectiveCsat || 0, 
+      earnings: earnings || 0
     };
   };
 
   const handleSaveAgent = () => {
     if (selectedAgent) {
-      setAgents(agents.map(a => a.id === selectedAgent.id ? { ...formData, id: a.id } : a));
+      setAgents(agents.map(a => a.id === selectedAgent.id ? { ...a, ...formData } : a));
       toast({ title: "Agent updated successfully" });
     } else {
-      setAgents([...agents, { ...formData, id: Math.random().toString() }]);
+      setAgents([...agents, { ...formData, id: Math.random().toString(), scores: [] }]);
       toast({ title: "Agent added successfully" });
     }
     setIsAddDialogOpen(false);
@@ -120,40 +168,54 @@ export default function Home() {
 
     setAgents(agents.map(a => {
       if (a.id === manualUpdateData.agentId) {
-        return {
-          ...a,
-          csatEmail: a.csatEmail + (manualUpdateData.emailCsats || 0),
-          dsat: a.dsat + (manualUpdateData.dsat || 0)
-        };
+        const newScores = [...(a.scores || [])];
+        
+        if (manualUpdateData.emailCsats > 0) {
+          newScores.push({
+            type: 'email',
+            count: manualUpdateData.emailCsats,
+            date: new Date(manualUpdateData.date).toISOString()
+          });
+        }
+        
+        if (manualUpdateData.dsat > 0) {
+          newScores.push({
+            type: 'escalation',
+            count: manualUpdateData.dsat,
+            date: new Date(manualUpdateData.date).toISOString()
+          });
+        }
+
+        return { ...a, scores: newScores };
       }
       return a;
     }));
 
     toast({ 
       title: "Scores updated", 
-      description: `Added ${manualUpdateData.emailCsats} Email CSATs and ${manualUpdateData.dsat} Escalations.` 
+      description: `Added metrics for ${manualUpdateData.date}` 
     });
     
     setIsManualUpdateOpen(false);
-    setManualUpdateData({ agentId: "", emailCsats: 0, dsat: 0 });
+    setManualUpdateData({ agentId: "", emailCsats: 0, dsat: 0, date: new Date().toISOString().split('T')[0] });
   };
 
   const resetForm = () => {
     setFormData({
       name: "",
       photo: "",
-      team: "Customer Support",
-      csatSurvey: 0,
-      csatEmail: 0,
-      neutral: 0,
-      dsat: 0
+      team: "Customer Support"
     });
     setSelectedAgent(null);
   };
 
   const openEditDialog = (agent: any) => {
     setSelectedAgent(agent);
-    setFormData({ ...agent });
+    setFormData({ 
+      name: agent.name, 
+      photo: agent.photo, 
+      team: agent.team 
+    });
     setIsAddDialogOpen(true);
   };
 
@@ -166,24 +228,24 @@ export default function Home() {
       skipEmptyLines: true,
       complete: (results) => {
         try {
-          // Expected CSV format:
-          // Agent Name, Team, Score Type (Survey/Email), Score (0-10)
-          
           const newAgentsMap = new Map();
           
-          // First, keep existing agents in the map
           agents.forEach(a => newAgentsMap.set(a.name, {...a}));
 
           results.data.forEach((row: any) => {
-            // Handle various possible column names from different report exports
             const name = row['Agent Name'] || row['Name'] || row['Agent'] || row['Case Owner: Full Name'];
-            
-            // Look up existing agent to preserve their assigned team
             const existingAgent = newAgentsMap.get(name);
             const team = existingAgent ? existingAgent.team : (row['Team'] || row['Teams'] || 'Unassigned');
-            
-            const scoreType = row['Score Type'] || row['Source'] || 'Survey';
+            const scoreType = (row['Score Type'] || row['Source'] || 'Survey').toLowerCase().includes('email') ? 'email' : 'survey';
             const score = parseInt(row['Score'] || row['Rating'] || row['Survey Response']);
+            
+            // Try to parse date, default to today if not found
+            let dateStr = new Date().toISOString();
+            const rawDate = row['Date'] || row['Created Date'];
+            if (rawDate) {
+              const parsed = new Date(rawDate);
+              if (!isNaN(parsed.getTime())) dateStr = parsed.toISOString();
+            }
 
             if (!name || isNaN(score)) return;
 
@@ -191,29 +253,18 @@ export default function Home() {
               newAgentsMap.set(name, {
                 id: Math.random().toString(),
                 name,
-                team, // This uses the team logic we defined above
+                team,
                 photo: `https://i.pravatar.cc/150?u=${name}`,
-                csatSurvey: 0,
-                csatEmail: 0,
-                neutral: 0,
-                dsat: 0
+                scores: []
               });
             }
 
             const agent = newAgentsMap.get(name);
-            
-            // Apply logic: 9-10 (CSAT), 7-8 (Neutral), 0-6 (DSAT)
-            if (score >= 9) {
-              if (scoreType.toLowerCase().includes('email')) {
-                agent.csatEmail += 1;
-              } else {
-                agent.csatSurvey += 1;
-              }
-            } else if (score >= 7) {
-              agent.neutral += 1;
-            } else {
-              agent.dsat += 1;
-            }
+            agent.scores.push({
+              type: scoreType,
+              value: score,
+              date: dateStr
+            });
           });
 
           setAgents(Array.from(newAgentsMap.values()));
@@ -259,35 +310,85 @@ export default function Home() {
   });
 
   const totalPayout = sortedAgents.reduce((sum, agent) => sum + calculateStats(agent).earnings, 0);
-  const totalCsats = sortedAgents.reduce((sum, a) => sum + a.csatSurvey + a.csatEmail, 0);
-  const totalDsats = sortedAgents.reduce((sum, a) => sum + a.dsat, 0);
+  const totalCsats = sortedAgents.reduce((sum, a) => sum + calculateStats(a).totalCsat, 0);
+  const totalDsats = sortedAgents.reduce((sum, a) => sum + calculateStats(a).dsat, 0);
 
   // Chart data
   const chartData = useMemo(() => {
     return sortedAgents.slice(0, 5).map(agent => ({
       name: agent.name.split(' ')[0], // First name only for chart
       'Valid CSATs': calculateStats(agent).effectiveCsat,
-      'DSATs': agent.dsat,
+      'DSATs': calculateStats(agent).dsat,
       'Earnings': calculateStats(agent).earnings
     }));
-  }, [sortedAgents]);
+  }, [sortedAgents, dateFilter, dateRange]);
 
   return (
     <div className="min-h-screen bg-[#f8fafc] text-slate-900">
       {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-10 px-4">
-        <div className="max-w-7xl mx-auto py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
-              <Trophy className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="font-bold text-lg md:text-xl leading-tight">CSAT Management</h1>
-              <p className="text-xs md:text-sm text-slate-500">Support & Training Dashboard</p>
+        <div className="max-w-7xl mx-auto py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center justify-between sm:justify-start gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary">
+                <Trophy className="w-5 h-5" />
+              </div>
+              <div>
+                <h1 className="font-bold text-lg md:text-xl leading-tight">CSAT Management</h1>
+                <p className="text-xs md:text-sm text-slate-500">Support & Training Dashboard</p>
+              </div>
             </div>
           </div>
           
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            {/* Date Filter */}
+            <Select value={dateFilter} onValueChange={setDateFilter}>
+              <SelectTrigger className="w-[140px] md:w-[160px] h-9 text-xs md:text-sm bg-slate-50 border-slate-200">
+                <CalendarIcon className="w-3.5 h-3.5 mr-2 text-slate-500" />
+                <SelectValue placeholder="Filter by Date" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Time</SelectItem>
+                <SelectItem value="today">Today</SelectItem>
+                <SelectItem value="thisWeek">This Week</SelectItem>
+                <SelectItem value="lastWeek">Last Week</SelectItem>
+                <SelectItem value="thisMonth">This Month</SelectItem>
+                <SelectItem value="lastMonth">Last Month</SelectItem>
+                <SelectItem value="thisQuarter">This Quarter</SelectItem>
+                <SelectItem value="custom">Custom Range</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {dateFilter === 'custom' && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="h-9 px-2 text-xs font-normal border-slate-200 bg-slate-50">
+                    {dateRange.from ? (
+                      dateRange.to ? (
+                        <>{format(dateRange.from, "LLL dd")} - {format(dateRange.to, "LLL dd")}</>
+                      ) : (
+                        format(dateRange.from, "LLL dd")
+                      )
+                    ) : (
+                      "Pick Dates"
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    initialFocus
+                    mode="range"
+                    defaultMonth={dateRange.from}
+                    selected={dateRange}
+                    onSelect={setDateRange}
+                    numberOfMonths={2}
+                  />
+                </PopoverContent>
+              </Popover>
+            )}
+
+            <div className="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+
             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" className="hidden md:flex gap-2">
@@ -372,6 +473,15 @@ export default function Home() {
                         onChange={(e) => setManualUpdateData({...manualUpdateData, dsat: parseInt(e.target.value) || 0})}
                       />
                     </div>
+                  </div>
+                  
+                  <div className="space-y-2 pt-2 border-t border-slate-100">
+                    <Label className="flex items-center gap-1 text-slate-600"><CalendarIcon className="w-4 h-4"/> Date Received</Label>
+                    <Input 
+                      type="date" 
+                      value={manualUpdateData.date}
+                      onChange={(e) => setManualUpdateData({...manualUpdateData, date: e.target.value})}
+                    />
                   </div>
                   
                   <p className="text-xs text-slate-500 mt-2">
@@ -595,14 +705,14 @@ export default function Home() {
                           </td>
                           <td className="px-6 py-4 text-slate-600">{agent.team}</td>
                           <td className="px-6 py-4">
-                            <span className="bg-emerald-50 text-emerald-700 px-2 py-1 rounded-md font-medium">{agent.csatSurvey}</span>
+                            <span className="bg-emerald-50 text-emerald-700 px-2 py-1 rounded-md font-medium">{stats.csatSurvey}</span>
                           </td>
                           <td className="px-6 py-4">
-                            <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-md font-medium">{agent.csatEmail}</span>
+                            <span className="bg-blue-50 text-blue-700 px-2 py-1 rounded-md font-medium">{stats.csatEmail}</span>
                           </td>
                           <td className="px-6 py-4">
-                            {agent.dsat > 0 ? (
-                              <span className="bg-red-50 text-red-700 px-2 py-1 rounded-md font-medium">{agent.dsat}</span>
+                            {stats.dsat > 0 ? (
+                              <span className="bg-red-50 text-red-700 px-2 py-1 rounded-md font-medium">{stats.dsat}</span>
                             ) : '-'}
                           </td>
                           <td className="px-6 py-4 text-right font-bold text-emerald-600">
@@ -668,14 +778,14 @@ export default function Home() {
                         
                         <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                           <span className="inline-flex items-center text-[10px] font-medium bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded" title="Survey CSAT">
-                            <MessageSquare className="w-2.5 h-2.5 mr-1" /> {agent.csatSurvey}
+                            <MessageSquare className="w-2.5 h-2.5 mr-1" /> {stats.csatSurvey}
                           </span>
                           <span className="inline-flex items-center text-[10px] font-medium bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded" title="Email CSAT">
-                            <Mail className="w-2.5 h-2.5 mr-1" /> {agent.csatEmail}
+                            <Mail className="w-2.5 h-2.5 mr-1" /> {stats.csatEmail}
                           </span>
-                          {agent.dsat > 0 && (
+                          {stats.dsat > 0 && (
                             <span className="inline-flex items-center text-[10px] font-medium bg-red-50 text-red-700 px-1.5 py-0.5 rounded" title="DSAT">
-                              <AlertCircle className="w-2.5 h-2.5 mr-1" /> -{agent.dsat}
+                              <AlertCircle className="w-2.5 h-2.5 mr-1" /> -{stats.dsat}
                             </span>
                           )}
                         </div>
