@@ -40,38 +40,25 @@ import {
   Legend
 } from 'recharts';
 
-// Initial mock data
+// Initial mock data based on provided CSV
 const INITIAL_AGENTS = [
-  {
-    id: "1",
-    name: "Alex Sharma",
-    photo: "https://i.pravatar.cc/150?u=alex",
-    team: "Customer Support",
-    csatSurvey: 12,
-    csatEmail: 5,
-    neutral: 2,
-    dsat: 1
-  },
-  {
-    id: "2",
-    name: "Priya Patel",
-    photo: "https://i.pravatar.cc/150?u=priya",
-    team: "Training",
-    csatSurvey: 8,
-    csatEmail: 3,
-    neutral: 5,
-    dsat: 0
-  },
-  {
-    id: "3",
-    name: "Rahul Kumar",
-    photo: "https://i.pravatar.cc/150?u=rahul",
-    team: "Customer Support",
-    csatSurvey: 15,
-    csatEmail: 8,
-    neutral: 1,
-    dsat: 3
-  }
+  { id: "1", name: "Abraham Mendez", photo: "https://i.pravatar.cc/150?u=abraham", team: "PHLY", csatSurvey: 9, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "2", name: "Sherlyn Barros", photo: "https://i.pravatar.cc/150?u=sherlyn", team: "PHLY", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "3", name: "Skylar Sanchez", photo: "https://i.pravatar.cc/150?u=skylar", team: "PHLY", csatSurvey: 8, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "4", name: "Santiago Urbizu", photo: "https://i.pravatar.cc/150?u=santiago", team: "SMB", csatSurvey: 14, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "5", name: "Alan Lopez", photo: "https://i.pravatar.cc/150?u=alan", team: "SMB", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "6", name: "Ivan Garcia", photo: "https://i.pravatar.cc/150?u=ivan", team: "ETS", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "7", name: "Ned Bryer", photo: "https://i.pravatar.cc/150?u=ned", team: "SMB", csatSurvey: 1, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "8", name: "Abel Reyes", photo: "https://i.pravatar.cc/150?u=abel", team: "ETS", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 2 },
+  { id: "9", name: "Richard Roy", photo: "https://i.pravatar.cc/150?u=richard", team: "ETS", csatSurvey: 5, csatEmail: 0, neutral: 0, dsat: 1 },
+  { id: "10", name: "Rio Ortega", photo: "https://i.pravatar.cc/150?u=rio", team: "SMB", csatSurvey: 5, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "11", name: "Arturo Rodriguez", photo: "https://i.pravatar.cc/150?u=arturo", team: "SMB", csatSurvey: 4, csatEmail: 0, neutral: 0, dsat: 2 },
+  { id: "12", name: "James Rick", photo: "https://i.pravatar.cc/150?u=james", team: "SMB", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "13", name: "Glen Perez", photo: "https://i.pravatar.cc/150?u=glen", team: "SMB", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "14", name: "Aaron Witrago", photo: "https://i.pravatar.cc/150?u=aaron", team: "ETS", csatSurvey: 1, csatEmail: 0, neutral: 1, dsat: 0 },
+  { id: "15", name: "Uno Rosario", photo: "https://i.pravatar.cc/150?u=uno", team: "PHLY", csatSurvey: 2, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "16", name: "Sid Garcia", photo: "https://i.pravatar.cc/150?u=sid", team: "SMB", csatSurvey: 1, csatEmail: 0, neutral: 0, dsat: 0 },
+  { id: "17", name: "Gabriel Silva", photo: "https://i.pravatar.cc/150?u=gabriel", team: "SMB", csatSurvey: 1, csatEmail: 0, neutral: 0, dsat: 0 },
 ];
 
 export default function Home() {
