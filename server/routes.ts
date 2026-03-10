@@ -1,16 +1,186 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { insertAgentSchema, insertScoreSchema } from "@shared/schema";
+import { z } from "zod";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  app.get("/api/agents", async (_req, res) => {
+    try {
+      const agentsList = await storage.getAgents();
+      const allScores = await storage.getAllScores();
+      
+      const agentsWithScores = agentsList.map(agent => ({
+        ...agent,
+        scores: allScores.filter(s => s.agentId === agent.id)
+      }));
+      
+      res.json(agentsWithScores);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/agents", async (req, res) => {
+    try {
+      const data = insertAgentSchema.parse(req.body);
+      const agent = await storage.createAgent(data);
+      res.status(201).json(agent);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.patch("/api/agents/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = insertAgentSchema.partial().parse(req.body);
+      const agent = await storage.updateAgent(id, data);
+      if (!agent) return res.status(404).json({ message: "Agent not found" });
+      res.json(agent);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.delete("/api/agents/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteAgent(id);
+      res.status(204).send();
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/scores", async (req, res) => {
+    try {
+      const data = insertScoreSchema.parse({
+        ...req.body,
+        date: req.body.date ? new Date(req.body.date) : new Date(),
+      });
+      const score = await storage.addScore(data);
+      res.status(201).json(score);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/scores/bulk", async (req, res) => {
+    try {
+      const scoresData = z.array(z.object({
+        agentId: z.number(),
+        type: z.string(),
+        value: z.number().optional().nullable(),
+        count: z.number().optional().default(1),
+        date: z.string().optional(),
+      })).parse(req.body);
+
+      const mapped = scoresData.map(s => ({
+        agentId: s.agentId,
+        type: s.type,
+        value: s.value ?? undefined,
+        count: s.count,
+        date: s.date ? new Date(s.date) : new Date(),
+      }));
+
+      const created = await storage.addScores(mapped);
+      res.status(201).json(created);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/upload", async (req, res) => {
+    try {
+      const rows = z.array(z.object({
+        name: z.string(),
+        team: z.string().optional().default("Unassigned"),
+        type: z.string(),
+        value: z.number().nullable().optional(),
+        count: z.number().optional().default(1),
+        date: z.string().optional(),
+      })).parse(req.body);
+
+      let processedCount = 0;
+
+      for (const row of rows) {
+        let agent = await storage.getAgentByName(row.name);
+        
+        if (!agent) {
+          agent = await storage.createAgent({
+            name: row.name,
+            team: row.team,
+            photo: `https://i.pravatar.cc/150?u=${encodeURIComponent(row.name)}`,
+          });
+        }
+
+        await storage.addScore({
+          agentId: agent.id,
+          type: row.type,
+          value: row.value ?? undefined,
+          count: row.count,
+          date: row.date ? new Date(row.date) : new Date(),
+        });
+
+        processedCount++;
+      }
+
+      res.json({ message: `Processed ${processedCount} records` });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/leaderboard", async (_req, res) => {
+    try {
+      const agentsList = await storage.getAgents();
+      const allScores = await storage.getAllScores();
+      
+      const leaderboard = agentsList.map(agent => {
+        const agentScores = allScores.filter(s => s.agentId === agent.id);
+        let csatSurvey = 0, csatEmail = 0, dsat = 0;
+        
+        agentScores.forEach(s => {
+          if (s.type === 'escalation') dsat += s.count || 1;
+          else if (s.type === 'email' && s.value === null) csatEmail += s.count || 1;
+          else if (s.value !== null && s.value !== undefined) {
+            if (s.value >= 9) {
+              if (s.type === 'email') csatEmail++;
+              else csatSurvey++;
+            } else if (s.value < 7) {
+              dsat++;
+            }
+          }
+        });
+
+        const totalCsat = csatSurvey + csatEmail;
+        const effectiveCsat = Math.max(0, totalCsat - dsat);
+        const earnings = effectiveCsat * 100;
+
+        return {
+          id: agent.id,
+          name: agent.name,
+          photo: agent.photo,
+          team: agent.team,
+          csatSurvey,
+          csatEmail,
+          dsat,
+          effectiveCsat,
+          earnings,
+        };
+      });
+
+      leaderboard.sort((a, b) => b.earnings - a.earnings);
+      res.json(leaderboard);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
 
   return httpServer;
 }

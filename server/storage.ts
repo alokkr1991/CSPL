@@ -1,38 +1,72 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { eq } from "drizzle-orm";
+import { db } from "./db";
+import { agents, scores, type InsertAgent, type Agent, type InsertScore, type Score } from "@shared/schema";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getAgents(): Promise<Agent[]>;
+  getAgent(id: number): Promise<Agent | undefined>;
+  getAgentByName(name: string): Promise<Agent | undefined>;
+  createAgent(agent: InsertAgent): Promise<Agent>;
+  updateAgent(id: number, data: Partial<InsertAgent>): Promise<Agent | undefined>;
+  deleteAgent(id: number): Promise<void>;
+  getScoresByAgent(agentId: number): Promise<Score[]>;
+  getAllScores(): Promise<Score[]>;
+  addScore(score: InsertScore): Promise<Score>;
+  addScores(scoresList: InsertScore[]): Promise<Score[]>;
+  deleteScoresByAgent(agentId: number): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getAgents(): Promise<Agent[]> {
+    return db.select().from(agents);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getAgent(id: number): Promise<Agent | undefined> {
+    const [agent] = await db.select().from(agents).where(eq(agents.id, id));
+    return agent;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async getAgentByName(name: string): Promise<Agent | undefined> {
+    const [agent] = await db.select().from(agents).where(eq(agents.name, name));
+    return agent;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async createAgent(agent: InsertAgent): Promise<Agent> {
+    const [created] = await db.insert(agents).values(agent).returning();
+    return created;
+  }
+
+  async updateAgent(id: number, data: Partial<InsertAgent>): Promise<Agent | undefined> {
+    const [updated] = await db.update(agents).set(data).where(eq(agents.id, id)).returning();
+    return updated;
+  }
+
+  async deleteAgent(id: number): Promise<void> {
+    await db.delete(agents).where(eq(agents.id, id));
+  }
+
+  async getScoresByAgent(agentId: number): Promise<Score[]> {
+    return db.select().from(scores).where(eq(scores.agentId, agentId));
+  }
+
+  async getAllScores(): Promise<Score[]> {
+    return db.select().from(scores);
+  }
+
+  async addScore(score: InsertScore): Promise<Score> {
+    const [created] = await db.insert(scores).values(score).returning();
+    return created;
+  }
+
+  async addScores(scoresList: InsertScore[]): Promise<Score[]> {
+    if (scoresList.length === 0) return [];
+    const created = await db.insert(scores).values(scoresList).returning();
+    return created;
+  }
+
+  async deleteScoresByAgent(agentId: number): Promise<void> {
+    await db.delete(scores).where(eq(scores.agentId, agentId));
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
