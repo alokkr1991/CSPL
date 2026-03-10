@@ -532,12 +532,46 @@ export default function Home() {
                     <Input id="name" value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} placeholder="e.g. John Doe" data-testid="input-agent-name" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="photo">Photo URL</Label>
-                    <div className="flex gap-2">
-                      <Input id="photo" value={formData.photo} onChange={(e) => setFormData({...formData, photo: e.target.value})} placeholder="https://..." data-testid="input-photo" />
-                      <Button variant="outline" size="icon" type="button" onClick={() => setFormData({...formData, photo: `https://i.pravatar.cc/150?u=${Math.random()}`})}>
-                        <Camera className="w-4 h-4" />
-                      </Button>
+                    <Label>Photo</Label>
+                    <div className="flex items-center gap-3">
+                      <img 
+                        src={formData.photo || `https://i.pravatar.cc/150?u=placeholder`} 
+                        alt="Preview" 
+                        className="w-16 h-16 rounded-full object-cover border-2 border-slate-200"
+                      />
+                      <div className="flex-1 space-y-2">
+                        <Label htmlFor="photo-upload" className="cursor-pointer">
+                          <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors text-sm font-medium text-slate-700">
+                            <Camera className="w-4 h-4" /> Upload Photo
+                          </div>
+                        </Label>
+                        <Input 
+                          id="photo-upload" 
+                          type="file" 
+                          accept="image/*" 
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file || !selectedAgent) return;
+                            const fd = new FormData();
+                            fd.append("photo", file);
+                            try {
+                              const res = await fetch(`/api/agents/${selectedAgent.id}/photo`, { method: "POST", body: fd });
+                              if (!res.ok) throw new Error("Upload failed");
+                              const updated = await res.json();
+                              setFormData({...formData, photo: updated.photo});
+                              queryClient.invalidateQueries({ queryKey: ["/api/agents"] });
+                              toast({ title: "Photo updated!" });
+                            } catch {
+                              toast({ title: "Failed to upload photo", variant: "destructive" });
+                            }
+                          }}
+                          data-testid="input-photo-upload"
+                        />
+                        {!selectedAgent && (
+                          <p className="text-xs text-slate-400">Save agent first, then upload photo</p>
+                        )}
+                      </div>
                     </div>
                   </div>
                   <div className="space-y-2">

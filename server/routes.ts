@@ -3,11 +3,58 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { insertAgentSchema, insertScoreSchema } from "@shared/schema";
 import { z } from "zod";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+
+const uploadsDir = path.join(process.cwd(), "uploads");
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
+const photoStorage = multer.diskStorage({
+  destination: (_req, _file, cb) => cb(null, uploadsDir),
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname) || '.jpg';
+    cb(null, `agent-${Date.now()}${ext}`);
+  },
+});
+
+const upload = multer({
+  storage: photoStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowed = /\.(jpg|jpeg|png|gif|webp)$/i;
+    if (allowed.test(path.extname(file.originalname))) {
+      cb(null, true);
+    } else {
+      cb(new Error("Only image files are allowed"));
+    }
+  },
+});
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
+
+  app.use("/uploads", (await import("express")).default.static(uploadsDir));
+
+  app.post("/api/agents/:id/photo", upload.single("photo"), async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const file = req.file;
+      if (!file) return res.status(400).json({ message: "No photo uploaded" });
+
+      const photoUrl = `/uploads/${file.filename}`;
+      const agent = await storage.updateAgent(id, { photo: photoUrl });
+      if (!agent) return res.status(404).json({ message: "Agent not found" });
+      
+      res.json(agent);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
 
   app.get("/api/agents", async (_req, res) => {
     try {
