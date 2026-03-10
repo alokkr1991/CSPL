@@ -191,11 +191,21 @@ export async function registerRoutes(
         value: z.number().nullable().optional(),
         count: z.number().optional().default(1),
         date: z.string().optional(),
+        caseNumber: z.string().optional(),
       })).parse(req.body);
 
       let processedCount = 0;
+      let skippedCount = 0;
 
       for (const row of rows) {
+        if (row.caseNumber) {
+          const existing = await storage.getScoreByCaseNumber(row.caseNumber);
+          if (existing) {
+            skippedCount++;
+            continue;
+          }
+        }
+
         let agent = await storage.getAgentByName(row.name);
         
         if (!agent) {
@@ -212,12 +222,15 @@ export async function registerRoutes(
           value: row.value ?? undefined,
           count: row.count,
           date: row.date ? new Date(row.date) : new Date(),
+          caseNumber: row.caseNumber ?? undefined,
         });
 
         processedCount++;
       }
 
-      res.json({ message: `Processed ${processedCount} records` });
+      res.json({ 
+        message: `Processed ${processedCount} records` + (skippedCount > 0 ? `, skipped ${skippedCount} duplicates` : '')
+      });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
     }

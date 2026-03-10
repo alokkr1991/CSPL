@@ -18,6 +18,7 @@ export interface IStorage {
   addScore(score: InsertScore): Promise<Score>;
   addScores(scoresList: InsertScore[]): Promise<Score[]>;
   deleteScoresByAgent(agentId: number): Promise<void>;
+  getScoreByCaseNumber(caseNumber: string): Promise<Score | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -74,6 +75,11 @@ export class DatabaseStorage implements IStorage {
 
   async deleteScoresByAgent(agentId: number): Promise<void> {
     await db.delete(scores).where(eq(scores.agentId, agentId));
+  }
+
+  async getScoreByCaseNumber(caseNumber: string): Promise<Score | undefined> {
+    const [score] = await db.select().from(scores).where(eq(scores.caseNumber, caseNumber));
+    return score;
   }
 }
 

@@ -279,6 +279,7 @@ export default function Home() {
             const scoreStr = row['Survey Response'] || row['Score'] || row['CSAT Score'] || row['Rating'];
             const score = parseFloat(scoreStr);
             const dateStr = row['Date'] || row['Created Date'] || row['Timestamp'] || new Date().toISOString();
+            const caseNumber = row['Case Number'] || row['CaseNumber'] || row['Case #'] || row['Case Id'] || undefined;
             
             const existingAgent = agents.find((a: any) => a.name === name);
             const team = existingAgent ? existingAgent.team : (row['Team'] || row['Teams'] || 'Unassigned');
@@ -293,6 +294,7 @@ export default function Home() {
               value: score,
               count: 1,
               date: new Date(dateStr).toISOString(),
+              caseNumber: caseNumber || undefined,
             });
           });
 
@@ -457,6 +459,7 @@ export default function Home() {
                       <li><strong>Case Owner: Full Name</strong></li>
                       <li><strong>Survey Response</strong> (0-10)</li>
                       <li><strong>Date</strong> or <strong>Created Date</strong></li>
+                      <li><strong>Case Number</strong> (prevents duplicate entries)</li>
                     </ul>
                     <Button variant="link" className="h-auto p-0 text-primary mt-2" onClick={downloadTemplate}>
                       <Download className="w-3 h-3 mr-1" /> Download CSV Template
