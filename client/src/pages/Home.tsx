@@ -304,6 +304,35 @@ export default function Home() {
     document.body.removeChild(a);
   };
 
+  const downloadReport = () => {
+    const headers = ["Rank", "Agent Name", "Team", "Survey CSATs", "Email CSATs", "DSATs", "Valid CSATs", "Earnings (INR)"];
+    
+    const rows = sortedAgents.map((agent, index) => {
+      const stats = calculateStats(agent);
+      return [
+        index + 1,
+        `"${agent.name}"`,
+        `"${agent.team}"`,
+        stats.csatSurvey,
+        stats.csatEmail,
+        stats.dsat,
+        stats.effectiveCsat,
+        stats.earnings
+      ].join(",");
+    });
+
+    const csvContent = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('hidden', '');
+    a.setAttribute('href', url);
+    a.setAttribute('download', `csat_leaderboard_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
   // Sort agents by earnings
   const sortedAgents = [...agents].sort((a, b) => {
     return calculateStats(b).earnings - calculateStats(a).earnings;
@@ -388,6 +417,10 @@ export default function Home() {
             )}
 
             <div className="h-6 w-px bg-slate-200 mx-1 hidden sm:block"></div>
+
+            <Button variant="outline" className="hidden md:flex gap-2" onClick={downloadReport}>
+              <Download className="w-4 h-4" /> Download Report
+            </Button>
 
             <Dialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen}>
               <DialogTrigger asChild>
