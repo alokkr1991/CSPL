@@ -56,6 +56,46 @@ export async function registerRoutes(
     }
   });
 
+  const seedAgentsIfEmpty = async () => {
+    const existing = await storage.getAgents();
+    if (existing.length > 0) return;
+    
+    const seedData = [
+      { name: "Santiago Urbizu", team: "SMB" },
+      { name: "Anthony Perez", team: "SMB" },
+      { name: "James Rick", team: "SMB" },
+      { name: "Arturo Rodríguez", team: "SMB" },
+      { name: "Alan Lopez", team: "SMB" },
+      { name: "Ned Bryer", team: "SMB" },
+      { name: "Gabriel Silva", team: "SMB" },
+      { name: "Becky Martínez", team: "SMB" },
+      { name: "Sid García", team: "SMB" },
+      { name: "Glen Perez", team: "SMB" },
+      { name: "Richard Roy", team: "ETS" },
+      { name: "Aaron Witrago", team: "ETS" },
+      { name: "Andrew Peter", team: "ETS" },
+      { name: "Abel Reyes", team: "ETS" },
+      { name: "Ivan Garcia", team: "ETS" },
+      { name: "Ashton Dominguez", team: "PHLY" },
+      { name: "Sherlyn Barros", team: "PHLY" },
+      { name: "Skylar Sanchez", team: "PHLY" },
+      { name: "Uno Rosario", team: "PHLY" },
+      { name: "Jack Noronha", team: "Training" },
+      { name: "Aaron Rey", team: "Training" },
+    ];
+
+    for (const agent of seedData) {
+      await storage.createAgent({
+        name: agent.name,
+        team: agent.team,
+        photo: `https://i.pravatar.cc/150?u=${encodeURIComponent(agent.name)}`,
+      });
+    }
+    console.log("Seeded 21 agents into database");
+  };
+
+  await seedAgentsIfEmpty();
+
   app.get("/api/agents", async (_req, res) => {
     try {
       const agentsList = await storage.getAgents();
