@@ -1,0 +1,41 @@
+I will upload the salesforce report data this will be feedback survey
+CSAT Rating Scale
+• 9–10 → CSAT
+• 7–8 → Neutral
+• 0–6 → DSAT
+based on the report I upload create the leader board and dasboard
+I will also mention how many Csats they received from email add that as well
+
+Rewards
+Customer Support Team
+• ₹100 for every CSAT (9 or 10) received from email or survey feedback.
+Training Team
+• ₹100 for every CSAT (9 or 10) received from email or survey feedback.
+
+⚠ DSAT Rule
+For every DSAT (0–6) received, 1 CSAT will be deducted from your total CSAT bucket.
+
+in dasboard you should show who has how many number of csats and dsats and how much money they have earned so far
+I will give you each one of thems photos create a leaderboard with those photos
+
+and we need an APK file to be created for this
+so I can share it with everyone and they can download it on their phones
+
+Converting this React web dashboard to an APK requires either setting up React Native with Expo, or wrapping it with Capacitor - both are larger tasks that need more comprehensive tooling. Should I switch to a more powerful mode to handle this?
+also give options to upload their photos and the team they are within in the customer support team
+
+Done! I've added the photo upload and team selection features to the dashboard. Now agents can:
+
+✅ Upload their own photo - Click the "Add Agent" button to open the form where they can upload an image
+✅ Select their team - Choose between "Customer Support" or "Training" from a dropdown
+✅ Input their stats - Add CSAT scores (survey & email), DSAT, and neutral ratings
+✅ See updates in real-time - Their photo appears in the leaderboard with all calculated earnings
+
+Regarding the APK file: Converting this React web dashboard into a mobile APK requires setting up mobile development tools like React Native, Expo, or Capacitor. This is more complex than frontend changes and would require switching to a more powerful mode.
+
+Would you like me to:
+
+Continue with the web dashboard as-is (works great on mobile browsers, fully responsive)
+Switch to Autonomous mode to set up mobile app conversion (takes more time but gives you an actual APK to download)
+For now, the dashboard is fully responsive and works perfectly on mobile phones when accessed through a browser. Users can just bookmark it or share the link. Which approach would you prefer?
+
