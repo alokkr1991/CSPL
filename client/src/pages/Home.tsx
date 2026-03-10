@@ -65,10 +65,11 @@ export default function Home() {
   const [agents, setAgents] = useState(INITIAL_AGENTS);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false);
+  const [isManualUpdateOpen, setIsManualUpdateOpen] = useState(false);
   const [selectedAgent, setSelectedAgent] = useState<any>(null);
   const { toast } = useToast();
 
-  // Form states
+  // Form states for full agent creation
   const [formData, setFormData] = useState({
     name: "",
     photo: "",
@@ -77,6 +78,13 @@ export default function Home() {
     csatEmail: 0,
     neutral: 0,
     dsat: 0
+  });
+
+  // Form states specifically for manual score updates
+  const [manualUpdateData, setManualUpdateData] = useState({
+    agentId: "",
+    emailCsats: 0,
+    dsat: 0 // Escalations count as DSATs
   });
 
   const calculateStats = (agent: any) => {
@@ -102,6 +110,32 @@ export default function Home() {
     }
     setIsAddDialogOpen(false);
     resetForm();
+  };
+
+  const handleManualUpdate = () => {
+    if (!manualUpdateData.agentId) {
+      toast({ title: "Please select an agent", variant: "destructive" });
+      return;
+    }
+
+    setAgents(agents.map(a => {
+      if (a.id === manualUpdateData.agentId) {
+        return {
+          ...a,
+          csatEmail: a.csatEmail + (manualUpdateData.emailCsats || 0),
+          dsat: a.dsat + (manualUpdateData.dsat || 0)
+        };
+      }
+      return a;
+    }));
+
+    toast({ 
+      title: "Scores updated", 
+      description: `Added ${manualUpdateData.emailCsats} Email CSATs and ${manualUpdateData.dsat} Escalations.` 
+    });
+    
+    setIsManualUpdateOpen(false);
+    setManualUpdateData({ agentId: "", emailCsats: 0, dsat: 0 });
   };
 
   const resetForm = () => {
@@ -287,6 +321,68 @@ export default function Home() {
                     <Input id="csv" type="file" accept=".csv" onChange={handleFileUpload} />
                   </div>
                 </div>
+              </DialogContent>
+            </Dialog>
+
+            <Dialog open={isManualUpdateOpen} onOpenChange={setIsManualUpdateOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline" className="hidden md:flex gap-2">
+                  <Mail className="w-4 h-4" /> Quick Add
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Quick Add Metrics</DialogTitle>
+                  <DialogDescription>
+                    Manually add Email CSATs or Escalations to an existing agent.
+                  </DialogDescription>
+                </DialogHeader>
+                
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label>Select Agent</Label>
+                    <Select value={manualUpdateData.agentId} onValueChange={(v) => setManualUpdateData({...manualUpdateData, agentId: v})}>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Choose an agent" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {agents.map(agent => (
+                          <SelectItem key={agent.id} value={agent.id}>{agent.name} ({agent.team})</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-1 text-blue-600"><Mail className="w-4 h-4"/> Email CSATs</Label>
+                      <Input 
+                        type="number" 
+                        min="0"
+                        value={manualUpdateData.emailCsats}
+                        onChange={(e) => setManualUpdateData({...manualUpdateData, emailCsats: parseInt(e.target.value) || 0})}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-1 text-red-500"><AlertCircle className="w-4 h-4"/> Escalations</Label>
+                      <Input 
+                        type="number" 
+                        min="0"
+                        value={manualUpdateData.dsat}
+                        onChange={(e) => setManualUpdateData({...manualUpdateData, dsat: parseInt(e.target.value) || 0})}
+                      />
+                    </div>
+                  </div>
+                  
+                  <p className="text-xs text-slate-500 mt-2">
+                    Note: Escalations are counted as DSATs and will deduct from the valid CSAT pool.
+                  </p>
+                </div>
+                <DialogFooter>
+                  <Button onClick={handleManualUpdate} className="w-full bg-primary hover:bg-primary/90">
+                    Apply Updates
+                  </Button>
+                </DialogFooter>
               </DialogContent>
             </Dialog>
 
