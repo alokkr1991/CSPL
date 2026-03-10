@@ -141,10 +141,11 @@ export default function Home() {
           agents.forEach(a => newAgentsMap.set(a.name, {...a}));
 
           results.data.forEach((row: any) => {
-            const name = row['Agent Name'] || row['Name'] || row['Agent'];
-            const team = row['Team'] || 'Customer Support';
+            // Handle various possible column names from different report exports
+            const name = row['Agent Name'] || row['Name'] || row['Agent'] || row['Case Owner: Full Name'];
+            const team = row['Team'] || row['Teams'] || 'Customer Support';
             const scoreType = row['Score Type'] || row['Source'] || 'Survey';
-            const score = parseInt(row['Score'] || row['Rating']);
+            const score = parseInt(row['Score'] || row['Rating'] || row['Survey Response']);
 
             if (!name || isNaN(score)) return;
 
