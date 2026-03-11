@@ -55,6 +55,12 @@ export async function registerRoutes(
 
       const agent = await storage.updateAgent(id, { photo: dataUrl });
       if (!agent) return res.status(404).json({ message: "Agent not found" });
+
+      const photosBackupDir = path.join(process.cwd(), "photo-backups");
+      if (!fs.existsSync(photosBackupDir)) {
+        fs.mkdirSync(photosBackupDir, { recursive: true });
+      }
+      fs.writeFileSync(path.join(photosBackupDir, `${agent.name}.txt`), dataUrl);
       
       res.json(agent);
     } catch (error: any) {
@@ -64,7 +70,10 @@ export async function registerRoutes(
 
   const seedAgentsIfEmpty = async () => {
     const existing = await storage.getAgents();
-    if (existing.length > 0) return;
+    if (existing.length > 0) {
+      await restorePhotosFromBackup(existing);
+      return;
+    }
     
     const seedData = [
       { name: "Santiago Urbizu", team: "SMB" },
@@ -98,6 +107,29 @@ export async function registerRoutes(
       });
     }
     console.log("Seeded 21 agents into database");
+
+    const seeded = await storage.getAgents();
+    await restorePhotosFromBackup(seeded);
+  };
+
+  const restorePhotosFromBackup = async (agents: any[]) => {
+    const photosBackupDir = path.join(process.cwd(), "photo-backups");
+    if (!fs.existsSync(photosBackupDir)) return;
+
+    let restored = 0;
+    for (const agent of agents) {
+      if (agent.photo && agent.photo.startsWith("data:")) continue;
+
+      const backupFile = path.join(photosBackupDir, `${agent.name}.txt`);
+      if (fs.existsSync(backupFile)) {
+        const photoData = fs.readFileSync(backupFile, "utf-8");
+        await storage.updateAgent(agent.id, { photo: photoData });
+        restored++;
+      }
+    }
+    if (restored > 0) {
+      console.log(`Restored ${restored} agent photos from backup`);
+    }
   };
 
   await seedAgentsIfEmpty();
