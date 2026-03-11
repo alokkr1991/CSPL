@@ -527,8 +527,8 @@ export default function Home() {
                     <Label>Select Agent</Label>
                     <Select value={manualUpdateData.agentId} onValueChange={(v) => setManualUpdateData({...manualUpdateData, agentId: v})}>
                       <SelectTrigger><SelectValue placeholder="Choose an agent" /></SelectTrigger>
-                      <SelectContent>
-                        {agents.map((agent: any) => (
+                      <SelectContent className="max-h-60 overflow-y-auto">
+                        {[...agents].sort((a: any, b: any) => a.name.localeCompare(b.name)).map((agent: any) => (
                           <SelectItem key={agent.id} value={agent.id.toString()}>{agent.name} ({agent.team})</SelectItem>
                         ))}
                       </SelectContent>
