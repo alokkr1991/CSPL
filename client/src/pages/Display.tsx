@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { Award, MessageSquare, Mail, AlertCircle, Trophy, Play, Square, Maximize, Minimize } from "lucide-react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { Award, MessageSquare, Mail, AlertCircle, Trophy, Play, Square, Maximize, Minimize, TrendingUp, IndianRupee, BarChart3 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
 const AVATAR_COLORS = [
@@ -30,6 +30,115 @@ function AgentAvatar({ name, photo, size = "md", className = "" }: { name: strin
   return (
     <div className={`${sizeClasses} ${getAvatarColor(name)} rounded-full flex items-center justify-center text-white font-bold ${className}`}>
       {getInitials(name)}
+    </div>
+  );
+}
+
+function SummaryCards({ leaderboard }: { leaderboard: any[] }) {
+  const totals = useMemo(() => {
+    let totalCsat = 0, totalDsat = 0, totalEarnings = 0;
+    leaderboard.forEach((a: any) => {
+      totalCsat += (a.csatSurvey || 0) + (a.csatEmail || 0);
+      totalDsat += a.dsat || 0;
+      totalEarnings += a.earnings || 0;
+    });
+    return { totalCsat, totalDsat, totalEarnings };
+  }, [leaderboard]);
+
+  return (
+    <div className="grid grid-cols-3 gap-6 mb-10">
+      <div className="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl p-6 shadow-xl shadow-indigo-500/20">
+        <div className="flex items-center gap-2 mb-2">
+          <IndianRupee className="w-5 h-5 text-indigo-200" />
+          <span className="text-indigo-200 font-semibold text-sm">Total Payout Pool</span>
+        </div>
+        <div className="text-4xl font-bold text-white">₹{totals.totalEarnings.toLocaleString()}</div>
+        <div className="mt-2 inline-block bg-white/15 text-white/90 text-xs font-medium px-3 py-1 rounded-full">
+          Reward: ₹100 per valid CSAT
+        </div>
+      </div>
+
+      <div className="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur">
+        <div className="flex items-center gap-2 mb-2">
+          <TrendingUp className="w-5 h-5 text-emerald-400" />
+          <span className="text-slate-400 font-semibold text-sm">Total CSATs</span>
+        </div>
+        <div className="text-4xl font-bold text-white">{totals.totalCsat}</div>
+        <div className="text-xs text-slate-500 mt-2">Combined Survey & Email (Scores 9-10)</div>
+      </div>
+
+      <div className="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur">
+        <div className="flex items-center gap-2 mb-2">
+          <AlertCircle className="w-5 h-5 text-red-400" />
+          <span className="text-slate-400 font-semibold text-sm">Total DSATs</span>
+        </div>
+        <div className="text-4xl font-bold text-white">{totals.totalDsat}</div>
+        <div className="text-xs text-slate-500 mt-2">-1 CSAT deduction applied per DSAT (Scores 0-6)</div>
+      </div>
+    </div>
+  );
+}
+
+function TopPerformersChart({ leaderboard }: { leaderboard: any[] }) {
+  const top5 = useMemo(() => leaderboard.slice(0, 5), [leaderboard]);
+  const maxVal = useMemo(() => {
+    let m = 0;
+    top5.forEach(a => { m = Math.max(m, (a.csatSurvey || 0) + (a.csatEmail || 0), a.dsat || 0); });
+    return Math.max(m, 1);
+  }, [top5]);
+
+  return (
+    <div className="bg-white/5 border border-white/10 rounded-2xl p-6 mb-10 backdrop-blur">
+      <div className="flex items-center gap-2 mb-6">
+        <BarChart3 className="w-5 h-5 text-slate-400" />
+        <h3 className="font-bold text-lg text-white">Top Performers Overview</h3>
+      </div>
+
+      <div className="flex items-end justify-around gap-4" style={{ height: "200px" }}>
+        {top5.map((agent: any) => {
+          const csats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
+          const dsats = agent.dsat || 0;
+          const csatHeight = maxVal > 0 ? (csats / maxVal) * 160 : 0;
+          const dsatHeight = maxVal > 0 ? (dsats / maxVal) * 160 : 0;
+
+          return (
+            <div key={agent.id} className="flex flex-col items-center flex-1">
+              <div className="flex items-end gap-1.5" style={{ height: "170px" }}>
+                <div className="flex flex-col items-center justify-end">
+                  {csats > 0 && <span className="text-xs text-emerald-400 font-bold mb-1">{csats}</span>}
+                  <div
+                    className="w-10 bg-gradient-to-t from-emerald-600 to-emerald-400 rounded-t-lg transition-all duration-700"
+                    style={{ height: `${Math.max(csatHeight, 4)}px` }}
+                  />
+                </div>
+                <div className="flex flex-col items-center justify-end">
+                  {dsats > 0 && <span className="text-xs text-red-400 font-bold mb-1">{dsats}</span>}
+                  <div
+                    className="w-10 bg-gradient-to-t from-red-600 to-red-400 rounded-t-lg transition-all duration-700"
+                    style={{ height: `${Math.max(dsats > 0 ? dsatHeight : 0, dsats > 0 ? 4 : 0)}px` }}
+                  />
+                </div>
+              </div>
+              <div className="mt-3 text-center">
+                <p className="text-xs text-slate-300 font-medium truncate max-w-[80px]">
+                  {agent.name.split(" ")[0]}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center justify-center gap-6 mt-6">
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 bg-emerald-500 rounded-sm" />
+          <span className="text-xs text-slate-400 font-medium">Valid CSATs</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="w-3 h-3 bg-red-500 rounded-sm" />
+          <span className="text-xs text-slate-400 font-medium">DSATs</span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -110,11 +219,94 @@ export default function Display() {
     return () => document.removeEventListener("fullscreenchange", handler);
   }, []);
 
-  const duplicatedLeaderboard = [...leaderboard, ...leaderboard];
+  const contentBlock = (keyPrefix: string) => (
+    <>
+      <SummaryCards leaderboard={leaderboard} />
+      <TopPerformersChart leaderboard={leaderboard} />
+
+      <div className="mb-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Trophy className="w-5 h-5 text-amber-400" />
+          <h3 className="font-bold text-lg text-white">Team Roster Rankings</h3>
+        </div>
+      </div>
+
+      {leaderboard.map((agent: any, index: number) => {
+        const rank = index + 1;
+        const isTop3 = rank <= 3;
+        return (
+          <div
+            key={`${keyPrefix}-${agent.id}`}
+            className={`mb-4 rounded-2xl p-5 flex items-center gap-5 transition-all ${
+              rank === 1
+                ? "bg-gradient-to-r from-amber-500/15 to-amber-400/5 border border-amber-500/30 shadow-lg shadow-amber-500/10"
+                : rank === 2
+                ? "bg-gradient-to-r from-slate-400/10 to-slate-300/5 border border-slate-400/20"
+                : rank === 3
+                ? "bg-gradient-to-r from-orange-500/10 to-orange-400/5 border border-orange-500/20"
+                : "bg-white/5 border border-white/10"
+            }`}
+          >
+            <div className={`w-12 text-center font-bold text-2xl ${
+              rank === 1 ? "text-amber-400" : rank === 2 ? "text-slate-300" : rank === 3 ? "text-orange-400" : "text-slate-500"
+            }`}>
+              {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`}
+            </div>
+
+            <div className="relative">
+              <AgentAvatar
+                name={agent.name}
+                photo={agent.photo}
+                size={isTop3 ? "lg" : "md"}
+                className={`border-3 ${rank === 1 ? "border-amber-400 shadow-lg shadow-amber-400/30" : rank === 2 ? "border-slate-300" : rank === 3 ? "border-orange-400" : "border-white/20"}`}
+              />
+              {rank === 1 && (
+                <div className="absolute -top-2 -right-2 bg-amber-400 text-slate-900 rounded-full p-1 shadow-lg">
+                  <Award className="w-4 h-4" />
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <h3 className={`font-bold truncate ${isTop3 ? "text-xl" : "text-lg"} ${rank === 1 ? "text-amber-200" : "text-white"}`}>
+                {agent.name}
+              </h3>
+              <p className="text-sm text-slate-400 font-medium">{agent.team}</p>
+
+              <div className="flex items-center gap-3 mt-2 flex-wrap">
+                <span className="inline-flex items-center text-xs font-semibold bg-emerald-500/15 text-emerald-400 px-3 py-1 rounded-lg border border-emerald-500/20">
+                  <MessageSquare className="w-3.5 h-3.5 mr-1.5" /> {agent.csatSurvey} Survey
+                </span>
+                <span className="inline-flex items-center text-xs font-semibold bg-blue-500/15 text-blue-400 px-3 py-1 rounded-lg border border-blue-500/20">
+                  <Mail className="w-3.5 h-3.5 mr-1.5" /> {agent.csatEmail} Email
+                </span>
+                {agent.dsat > 0 && (
+                  <span className="inline-flex items-center text-xs font-semibold bg-red-500/15 text-red-400 px-3 py-1 rounded-lg border border-red-500/20">
+                    <AlertCircle className="w-3.5 h-3.5 mr-1.5" /> -{agent.dsat} DSAT
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="text-right shrink-0">
+              <div className={`font-bold ${isTop3 ? "text-3xl" : "text-2xl"} ${rank === 1 ? "text-amber-400" : "text-emerald-400"}`}>
+                ₹{agent.earnings.toLocaleString()}
+              </div>
+              <div className="text-xs text-slate-400 font-medium mt-1">
+                {agent.effectiveCsat} valid CSATs
+              </div>
+            </div>
+          </div>
+        );
+      })}
+
+      <div className="h-16" />
+    </>
+  );
 
   return (
     <div
-      className="h-screen w-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white overflow-hidden relative cursor-none"
+      className="h-screen w-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white overflow-hidden relative"
       onMouseMove={handleMouseMove}
       onClick={handleMouseMove}
       style={{ cursor: showControls ? "default" : "none" }}
@@ -162,74 +354,8 @@ export default function Display() {
         style={{ scrollBehavior: "auto" }}
       >
         <div className="max-w-5xl mx-auto py-20">
-          {duplicatedLeaderboard.map((agent: any, index: number) => {
-            const rank = (index % leaderboard.length) + 1;
-            const isTop3 = rank <= 3;
-            return (
-              <div
-                key={`${agent.id}-${index}`}
-                className={`mb-4 rounded-2xl p-5 flex items-center gap-5 transition-all ${
-                  rank === 1
-                    ? "bg-gradient-to-r from-amber-500/15 to-amber-400/5 border border-amber-500/30 shadow-lg shadow-amber-500/10"
-                    : rank === 2
-                    ? "bg-gradient-to-r from-slate-400/10 to-slate-300/5 border border-slate-400/20"
-                    : rank === 3
-                    ? "bg-gradient-to-r from-orange-500/10 to-orange-400/5 border border-orange-500/20"
-                    : "bg-white/5 border border-white/10"
-                }`}
-              >
-                <div className={`w-12 text-center font-bold text-2xl ${
-                  rank === 1 ? "text-amber-400" : rank === 2 ? "text-slate-300" : rank === 3 ? "text-orange-400" : "text-slate-500"
-                }`}>
-                  {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`}
-                </div>
-
-                <div className="relative">
-                  <AgentAvatar
-                    name={agent.name}
-                    photo={agent.photo}
-                    size={isTop3 ? "lg" : "md"}
-                    className={`border-3 ${rank === 1 ? "border-amber-400 shadow-lg shadow-amber-400/30" : rank === 2 ? "border-slate-300" : rank === 3 ? "border-orange-400" : "border-white/20"}`}
-                  />
-                  {rank === 1 && (
-                    <div className="absolute -top-2 -right-2 bg-amber-400 text-slate-900 rounded-full p-1 shadow-lg">
-                      <Award className="w-4 h-4" />
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 min-w-0">
-                  <h3 className={`font-bold truncate ${isTop3 ? "text-xl" : "text-lg"} ${rank === 1 ? "text-amber-200" : "text-white"}`}>
-                    {agent.name}
-                  </h3>
-                  <p className="text-sm text-slate-400 font-medium">{agent.team}</p>
-
-                  <div className="flex items-center gap-3 mt-2 flex-wrap">
-                    <span className="inline-flex items-center text-xs font-semibold bg-emerald-500/15 text-emerald-400 px-3 py-1 rounded-lg border border-emerald-500/20">
-                      <MessageSquare className="w-3.5 h-3.5 mr-1.5" /> {agent.csatSurvey} Survey
-                    </span>
-                    <span className="inline-flex items-center text-xs font-semibold bg-blue-500/15 text-blue-400 px-3 py-1 rounded-lg border border-blue-500/20">
-                      <Mail className="w-3.5 h-3.5 mr-1.5" /> {agent.csatEmail} Email
-                    </span>
-                    {agent.dsat > 0 && (
-                      <span className="inline-flex items-center text-xs font-semibold bg-red-500/15 text-red-400 px-3 py-1 rounded-lg border border-red-500/20">
-                        <AlertCircle className="w-3.5 h-3.5 mr-1.5" /> -{agent.dsat} DSAT
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="text-right shrink-0">
-                  <div className={`font-bold ${isTop3 ? "text-3xl" : "text-2xl"} ${rank === 1 ? "text-amber-400" : "text-emerald-400"}`}>
-                    ₹{agent.earnings.toLocaleString()}
-                  </div>
-                  <div className="text-xs text-slate-400 font-medium mt-1">
-                    {agent.effectiveCsat} valid CSATs
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {contentBlock("a")}
+          {contentBlock("b")}
         </div>
       </div>
 
