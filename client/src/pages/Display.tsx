@@ -57,7 +57,7 @@ function SummaryCards({ leaderboard }: { leaderboard: any[] }) {
           <IndianRupee className="w-5 h-5 text-white/50" />
           <span className="text-white/60 font-semibold text-xs uppercase tracking-wider">Total Payout Pool</span>
         </div>
-        <div className="text-6xl font-extrabold text-white tracking-tight drop-shadow-lg mb-3">₹{totals.totalEarnings.toLocaleString()}</div>
+        <div className="text-7xl md:text-8xl font-extrabold text-white tracking-tight drop-shadow-lg mb-3">₹{totals.totalEarnings.toLocaleString()}</div>
         <div className="inline-flex items-center bg-white/15 backdrop-blur-sm text-white/90 text-xs font-semibold px-4 py-1.5 rounded-full border border-white/10">
           💰 Reward: ₹100 per valid CSAT
         </div>

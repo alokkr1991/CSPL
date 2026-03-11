@@ -646,7 +646,7 @@ export default function Home() {
             <div className="absolute -right-3 -bottom-3 opacity-[0.06]"><Trophy className="w-24 h-24 rotate-12" /></div>
             <div className="absolute top-3 right-3 bg-white/15 backdrop-blur-sm rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider">Live</div>
             <p className="text-white/70 text-xs font-semibold uppercase tracking-wider mb-3">Total Payout Pool</p>
-            <h2 className="text-5xl md:text-6xl font-extrabold mb-3 tracking-tight drop-shadow-lg" data-testid="text-total-payout">₹{totalPayout.toLocaleString()}</h2>
+            <h2 className="text-6xl md:text-8xl font-extrabold mb-3 tracking-tight drop-shadow-lg" data-testid="text-total-payout">₹{totalPayout.toLocaleString()}</h2>
             <div className="flex items-center gap-2">
               <span className="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold border border-white/10">
                 💰 Reward: ₹100 per valid CSAT
