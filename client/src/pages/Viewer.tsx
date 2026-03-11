@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Award, MessageSquare, Mail, AlertCircle, Trophy, TrendingUp, BarChart3, Lock, LogOut } from "lucide-react";
+import { Award, MessageSquare, Mail, AlertCircle, Trophy, TrendingUp, BarChart3, Lock, LogOut, Tv } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -177,6 +177,9 @@ function ViewerDashboard({ email, onLogout }: { email: string; onLogout: () => v
             <span className="bg-blue-100 text-blue-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">View Only</span>
           </div>
           <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" onClick={() => window.open("/display", "_blank")} data-testid="button-viewer-tv">
+              <Tv className="w-4 h-4 mr-1" /> Display on TV
+            </Button>
             <span className="text-sm text-slate-500 hidden sm:block">{email}</span>
             <Button variant="outline" size="sm" onClick={onLogout} data-testid="button-viewer-logout">
               <LogOut className="w-4 h-4 mr-1" /> Logout
