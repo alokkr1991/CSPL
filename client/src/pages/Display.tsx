@@ -47,14 +47,19 @@ function SummaryCards({ leaderboard }: { leaderboard: any[] }) {
 
   return (
     <div className="grid grid-cols-3 gap-6 mb-10">
-      <div className="bg-gradient-to-br from-indigo-600 to-purple-700 rounded-2xl p-6 shadow-xl shadow-indigo-500/20">
-        <div className="flex items-center gap-2 mb-2">
-          <IndianRupee className="w-5 h-5 text-indigo-200" />
-          <span className="text-indigo-200 font-semibold text-sm">Total Payout Pool</span>
+      <div className="bg-gradient-to-br from-[#6366f1] via-[#7c3aed] to-[#9333ea] rounded-2xl p-8 shadow-2xl shadow-purple-500/30 relative overflow-hidden">
+        <div className="absolute -right-8 -top-8 opacity-[0.08]"><Trophy className="w-48 h-48" /></div>
+        <div className="absolute -right-4 -bottom-4 opacity-[0.05]"><Trophy className="w-28 h-28 rotate-12" /></div>
+        <div className="absolute top-4 right-4 bg-white/15 backdrop-blur-sm rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white/90 border border-white/10 flex items-center gap-1">
+          <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" /> Live
         </div>
-        <div className="text-4xl font-bold text-white">₹{totals.totalEarnings.toLocaleString()}</div>
-        <div className="mt-2 inline-block bg-white/15 text-white/90 text-xs font-medium px-3 py-1 rounded-full">
-          Reward: ₹100 per valid CSAT
+        <div className="flex items-center gap-2 mb-3">
+          <IndianRupee className="w-5 h-5 text-white/50" />
+          <span className="text-white/60 font-semibold text-xs uppercase tracking-wider">Total Payout Pool</span>
+        </div>
+        <div className="text-6xl font-extrabold text-white tracking-tight drop-shadow-lg mb-3">₹{totals.totalEarnings.toLocaleString()}</div>
+        <div className="inline-flex items-center bg-white/15 backdrop-blur-sm text-white/90 text-xs font-semibold px-4 py-1.5 rounded-full border border-white/10">
+          💰 Reward: ₹100 per valid CSAT
         </div>
       </div>
 

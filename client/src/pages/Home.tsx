@@ -641,12 +641,16 @@ export default function Home() {
 
       <main className="max-w-7xl mx-auto px-4 py-6 md:py-8 space-y-6 md:space-y-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-          <div className="bg-gradient-to-br from-primary to-[#8b5cf6] rounded-2xl p-6 text-white shadow-lg shadow-primary/20 relative overflow-hidden">
-            <div className="absolute -right-4 -top-4 p-4 opacity-10"><Trophy className="w-32 h-32" /></div>
-            <p className="text-primary-foreground/80 text-sm font-medium mb-1">Total Payout Pool</p>
-            <h2 className="text-4xl font-bold mb-2" data-testid="text-total-payout">₹{totalPayout.toLocaleString()}</h2>
-            <div className="flex items-center gap-2 text-sm text-white/90">
-              <span className="bg-white/20 px-2 py-0.5 rounded-full backdrop-blur-sm">Reward: ₹100 per valid CSAT</span>
+          <div className="bg-gradient-to-br from-[#6366f1] via-[#7c3aed] to-[#9333ea] rounded-2xl p-6 text-white shadow-xl shadow-purple-500/25 relative overflow-hidden">
+            <div className="absolute -right-6 -top-6 opacity-[0.08]"><Trophy className="w-40 h-40" /></div>
+            <div className="absolute -right-3 -bottom-3 opacity-[0.06]"><Trophy className="w-24 h-24 rotate-12" /></div>
+            <div className="absolute top-3 right-3 bg-white/15 backdrop-blur-sm rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider">Live</div>
+            <p className="text-white/70 text-xs font-semibold uppercase tracking-wider mb-3">Total Payout Pool</p>
+            <h2 className="text-5xl md:text-6xl font-extrabold mb-3 tracking-tight drop-shadow-lg" data-testid="text-total-payout">₹{totalPayout.toLocaleString()}</h2>
+            <div className="flex items-center gap-2">
+              <span className="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold border border-white/10">
+                💰 Reward: ₹100 per valid CSAT
+              </span>
             </div>
           </div>
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
