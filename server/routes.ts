@@ -94,7 +94,7 @@ export async function registerRoutes(
       await storage.createAgent({
         name: agent.name,
         team: agent.team,
-        photo: `https://i.pravatar.cc/150?u=${encodeURIComponent(agent.name)}`,
+        photo: null,
       });
     }
     console.log("Seeded 21 agents into database");
@@ -218,7 +218,7 @@ export async function registerRoutes(
           agent = await storage.createAgent({
             name: row.name,
             team: row.team,
-            photo: `https://i.pravatar.cc/150?u=${encodeURIComponent(row.name)}`,
+            photo: null,
           });
         }
 

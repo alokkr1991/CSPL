@@ -1,4 +1,36 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
+
+const AVATAR_COLORS = [
+  "bg-indigo-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500",
+  "bg-cyan-500", "bg-violet-500", "bg-pink-500", "bg-teal-500",
+  "bg-orange-500", "bg-blue-500", "bg-lime-600", "bg-fuchsia-500",
+];
+
+function getInitials(name: string) {
+  return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+}
+
+function getAvatarColor(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+function AgentAvatar({ name, photo, size = "md", className = "" }: { name: string; photo?: string | null; size?: "sm" | "md" | "lg"; className?: string }) {
+  const [imgError, setImgError] = useState(false);
+  const sizeClasses = size === "sm" ? "w-8 h-8 text-xs" : size === "md" ? "w-12 h-12 text-sm" : "w-16 h-16 text-lg";
+  const hasValidPhoto = photo && !photo.includes("pravatar.cc") && !imgError;
+  
+  if (hasValidPhoto) {
+    return <img src={photo} alt={name} className={`${sizeClasses} rounded-full object-cover ${className}`} onError={() => setImgError(true)} />;
+  }
+  
+  return (
+    <div className={`${sizeClasses} ${getAvatarColor(name)} rounded-full flex items-center justify-center text-white font-bold ${className}`}>
+      {getInitials(name)}
+    </div>
+  );
+}
 import { 
   Trophy, 
   Plus, 
@@ -203,7 +235,7 @@ export default function Home() {
       await updateAgentMutation.mutateAsync({ id: selectedAgent.id, data: { name: formData.name, photo: formData.photo, team: formData.team } });
       toast({ title: "Agent updated successfully" });
     } else {
-      await createAgentMutation.mutateAsync({ name: formData.name, photo: formData.photo || `https://i.pravatar.cc/150?u=${formData.name}`, team: formData.team });
+      await createAgentMutation.mutateAsync({ name: formData.name, photo: formData.photo || null, team: formData.team });
       toast({ title: "Agent added successfully" });
     }
     setIsAddDialogOpen(false);
@@ -537,11 +569,7 @@ export default function Home() {
                   <div className="space-y-2">
                     <Label>Photo</Label>
                     <div className="flex items-center gap-3">
-                      <img 
-                        src={formData.photo || `https://i.pravatar.cc/150?u=placeholder`} 
-                        alt="Preview" 
-                        className="w-16 h-16 rounded-full object-cover border-2 border-slate-200"
-                      />
+                      <AgentAvatar name={formData.name || "?"} photo={formData.photo} size="lg" className="border-2 border-slate-200" />
                       <div className="flex-1 space-y-2">
                         <Label htmlFor="photo-upload" className="cursor-pointer">
                           <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors text-sm font-medium text-slate-700">
@@ -677,7 +705,7 @@ export default function Home() {
                       return (
                         <tr key={agent.id} className="hover:bg-slate-50 cursor-pointer transition-colors" onClick={() => openEditDialog(agent)} data-testid={`row-agent-${agent.id}`}>
                           <td className="px-6 py-4 flex items-center gap-3 font-medium text-slate-800">
-                            <img src={agent.photo || `https://i.pravatar.cc/150?u=${agent.id}`} alt="" className="w-8 h-8 rounded-full" />
+                            <AgentAvatar name={agent.name} photo={agent.photo} size="sm" />
                             {agent.name}
                           </td>
                           <td className="px-6 py-4 text-slate-600">{agent.team}</td>
@@ -712,8 +740,7 @@ export default function Home() {
                         {index + 1}
                       </div>
                       <div className="relative">
-                        <img src={agent.photo || `https://i.pravatar.cc/150?u=${agent.id}`} alt={agent.name}
-                          className={`w-12 h-12 rounded-full object-cover border-2 ${index === 0 ? 'border-amber-400' : 'border-slate-200'}`} />
+                        <AgentAvatar name={agent.name} photo={agent.photo} className={`border-2 ${index === 0 ? 'border-amber-400' : 'border-slate-200'}`} />
                         {index === 0 && <div className="absolute -top-2 -right-2 bg-amber-400 text-white rounded-full p-0.5"><Award className="w-3 h-3" /></div>}
                       </div>
                       <div className="flex-1 min-w-0">
