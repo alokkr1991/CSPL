@@ -46,8 +46,14 @@ export async function registerRoutes(
       const file = req.file;
       if (!file) return res.status(400).json({ message: "No photo uploaded" });
 
-      const photoUrl = `/uploads/${file.filename}`;
-      const agent = await storage.updateAgent(id, { photo: photoUrl });
+      const fileData = fs.readFileSync(file.path);
+      const base64 = fileData.toString("base64");
+      const mimeType = file.mimetype || "image/jpeg";
+      const dataUrl = `data:${mimeType};base64,${base64}`;
+
+      fs.unlinkSync(file.path);
+
+      const agent = await storage.updateAgent(id, { photo: dataUrl });
       if (!agent) return res.status(404).json({ message: "Agent not found" });
       
       res.json(agent);
