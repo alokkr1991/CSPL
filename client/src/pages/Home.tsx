@@ -45,7 +45,8 @@ import {
   BarChart3,
   Calendar as CalendarIcon,
   Download,
-  Share2
+  Share2,
+  Tv
 } from "lucide-react";
 import { 
   Dialog, 
@@ -467,6 +468,10 @@ export default function Home() {
 
             <Button variant="outline" className="hidden md:flex gap-2" onClick={shareLeaderboard} data-testid="button-share">
               <Share2 className="w-4 h-4" /> Share View
+            </Button>
+
+            <Button variant="outline" className="hidden md:flex gap-2" onClick={() => window.open("/display", "_blank")} data-testid="button-display-tv">
+              <Tv className="w-4 h-4" /> Display on TV
             </Button>
 
             <Button variant="outline" className="hidden md:flex gap-2" onClick={downloadReport} data-testid="button-download-report">

@@ -6,12 +6,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import Leaderboard from "@/pages/Leaderboard";
+import Display from "@/pages/Display";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/leaderboard" component={Leaderboard} />
+      <Route path="/display" component={Display} />
       <Route component={NotFound} />
     </Switch>
   );
