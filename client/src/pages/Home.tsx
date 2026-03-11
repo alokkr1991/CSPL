@@ -46,7 +46,8 @@ import {
   Calendar as CalendarIcon,
   Download,
   Share2,
-  Tv
+  Tv,
+  Trash2
 } from "lucide-react";
 import { 
   Dialog, 
@@ -622,6 +623,52 @@ export default function Home() {
                     </Select>
                   </div>
                 </div>
+                {selectedAgent && selectedAgent.scores && selectedAgent.scores.length > 0 && (
+                  <div className="space-y-2">
+                    <Label className="flex items-center gap-2">Scores ({selectedAgent.scores.length})</Label>
+                    <div className="max-h-48 overflow-y-auto space-y-1 border rounded-lg p-2 bg-slate-50">
+                      {selectedAgent.scores.map((score: any) => (
+                        <div key={score.id} className="flex items-center justify-between px-2 py-1.5 bg-white rounded border text-xs">
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <span className={`px-1.5 py-0.5 rounded font-medium ${
+                              score.type === 'escalation' ? 'bg-red-100 text-red-700' :
+                              score.type === 'email' ? 'bg-blue-100 text-blue-700' :
+                              'bg-emerald-100 text-emerald-700'
+                            }`}>
+                              {score.type === 'escalation' ? 'DSAT' : score.type === 'email' ? 'Email' : 'Survey'}
+                            </span>
+                            {score.value !== null && score.value !== undefined && (
+                              <span className="text-slate-600">Score: {score.value}</span>
+                            )}
+                            <span className="text-slate-400 truncate">{score.date ? new Date(score.date).toLocaleDateString() : ''}</span>
+                          </div>
+                          <button
+                            type="button"
+                            className="p-1 hover:bg-red-50 rounded text-slate-400 hover:text-red-500 transition-colors"
+                            data-testid={`button-delete-score-${score.id}`}
+                            onClick={async (e) => {
+                              e.stopPropagation();
+                              if (!confirm("Delete this score entry?")) return;
+                              try {
+                                await fetch(`/api/scores/${score.id}`, { method: "DELETE" });
+                                queryClient.invalidateQueries({ queryKey: ["/api/agents"] });
+                                setSelectedAgent({
+                                  ...selectedAgent,
+                                  scores: selectedAgent.scores.filter((s: any) => s.id !== score.id)
+                                });
+                                toast({ title: "Score deleted" });
+                              } catch {
+                                toast({ title: "Failed to delete score", variant: "destructive" });
+                              }
+                            }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 <Button onClick={handleSaveAgent} className="w-full bg-primary hover:bg-primary/90" data-testid="button-save-agent">
                   {selectedAgent ? 'Update Agent' : 'Add Agent'}
                 </Button>

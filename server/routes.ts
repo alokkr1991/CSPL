@@ -220,6 +220,16 @@ export async function registerRoutes(
     }
   });
 
+  app.delete("/api/scores/:id", async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteScore(id);
+      res.status(204).send();
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   app.post("/api/scores/bulk", async (req, res) => {
     try {
       const scoresData = z.array(z.object({
