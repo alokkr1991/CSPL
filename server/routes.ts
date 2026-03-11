@@ -7,6 +7,10 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 
+const VIEWER_ACCOUNTS = [
+  { email: "sreeram.vishwanathan@bridgestone.com", password: "Azuga@123", role: "viewer" },
+];
+
 const uploadsDir = path.join(process.cwd(), "uploads");
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
@@ -133,6 +137,27 @@ export async function registerRoutes(
   };
 
   await seedAgentsIfEmpty();
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { email, password } = z.object({
+        email: z.string().email(),
+        password: z.string(),
+      }).parse(req.body);
+
+      const account = VIEWER_ACCOUNTS.find(
+        a => a.email.toLowerCase() === email.toLowerCase() && a.password === password
+      );
+
+      if (!account) {
+        return res.status(401).json({ message: "Invalid email or password" });
+      }
+
+      res.json({ email: account.email, role: account.role });
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  });
 
   app.get("/api/agents", async (_req, res) => {
     try {
