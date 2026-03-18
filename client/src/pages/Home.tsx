@@ -310,12 +310,13 @@ export default function Home() {
 
           results.data.forEach((row: any) => {
             const name = row['Agent Name'] || row['Name'] || row['Agent'] || row['Case Owner: Full Name'];
-            const scoreStr = row['Survey Response'] || row['Score'] || row['CSAT Score'] || row['Rating'];
+            const scoreStr = row['Survey Response'] || row['Response'] || row['Score'] || row['CSAT Score'] || row['Rating'];
             const score = parseFloat(scoreStr);
             const dateStr = row['Date'] || row['Created Date'] || row['Timestamp'] || new Date().toISOString();
             const caseNumber = row['Case Number'] || row['CaseNumber'] || row['Case #'] || row['Case Id'] || undefined;
             
-            const existingAgent = agents.find((a: any) => a.name === name);
+            const normName = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+            const existingAgent = agents.find((a: any) => normName(a.name) === normName(name));
             const team = existingAgent ? existingAgent.team : (row['Team'] || row['Teams'] || 'Unassigned');
             const scoreType = (row['Score Type'] || row['Source'] || 'Survey').toLowerCase().includes('email') ? 'email' : 'survey';
 
@@ -495,7 +496,7 @@ export default function Home() {
                     <p className="font-medium text-slate-800">Expected CSV Columns:</p>
                     <ul className="list-disc pl-5 text-slate-600 space-y-1">
                       <li><strong>Case Owner: Full Name</strong></li>
-                      <li><strong>Survey Response</strong> (0-10)</li>
+                      <li><strong>Survey Response</strong> or <strong>Response</strong> (0-10)</li>
                       <li><strong>Date</strong> or <strong>Created Date</strong></li>
                       <li><strong>Case Number</strong> (prevents duplicate entries)</li>
                     </ul>
