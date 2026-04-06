@@ -373,15 +373,16 @@ export async function registerRoutes(
         let iplRuns = 0, iplWickets = 0;
         
         agentScores.forEach(s => {
+          const count = s.count || 1;
           if (s.type === 'escalation') {
-            iplWickets += s.count || 1;
+            iplWickets += count;
           } else if (s.type === 'email' && s.value === null) {
-            iplRuns += 10;
+            iplRuns += 10 * count;
           } else if (s.value !== null && s.value !== undefined) {
             if (s.value >= 9) {
-              iplRuns += s.value;
+              iplRuns += s.value * count;
             } else if (s.value < 7) {
-              iplWickets++;
+              iplWickets += count;
             }
           }
         });
