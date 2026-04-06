@@ -203,15 +203,7 @@ function OrangeCapBanner({ agent, teamCode }: { agent: any; teamCode: string }) 
 
   return (
     <div className="bg-gradient-to-r from-orange-600/20 via-orange-500/10 to-amber-600/20 border border-orange-500/30 rounded-2xl p-5 mb-8 relative overflow-hidden" data-testid="orange-cap-banner">
-      <div className="absolute -right-4 -top-4 opacity-[0.06]">
-        <svg width="120" height="120" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-          <ellipse cx="32" cy="42" rx="28" ry="8" fill="#f97316" />
-          <path d="M8 38 C8 22, 18 12, 32 12 C46 12, 56 22, 56 38 L56 42 C56 42, 44 36, 32 36 C20 36, 8 42, 8 42 Z" fill="#f97316" />
-          <ellipse cx="32" cy="38" rx="28" ry="8" fill="#f97316" />
-          <path d="M4 40 C4 40, 16 44, 32 44 C48 44, 60 40, 60 40 L60 42 C60 46, 48 50, 32 50 C16 50, 4 46, 4 42 Z" fill="#ea580c" />
-          <circle cx="32" cy="14" r="4" fill="#fbbf24" />
-        </svg>
-      </div>
+      <div className="absolute -right-4 -top-4 opacity-[0.06] text-[120px]" style={{ filter: "sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.1)" }}>🧢</div>
       <div className="flex items-center gap-4 relative z-10">
         <div className="relative">
           <AgentAvatar name={agent.name} photo={agent.photo} size="lg" className="border-3 border-orange-400 shadow-lg shadow-orange-400/30" />
@@ -298,7 +290,7 @@ function BroadcastTable({ agents, orangeCapAgent }: { agents: any[]; orangeCapAg
                     <span className={`font-bold text-base truncate ${rank === 1 ? "text-amber-200" : "text-white"} uppercase tracking-wide`}>
                       {agent.name}
                     </span>
-                    {isOrangeCap && <svg width="16" height="16" viewBox="0 0 64 64" className="inline text-orange-400" xmlns="http://www.w3.org/2000/svg"><ellipse cx="32" cy="42" rx="28" ry="8" fill="#f97316" /><path d="M8 38 C8 22, 18 12, 32 12 C46 12, 56 22, 56 38 L56 42 C56 42, 44 36, 32 36 C20 36, 8 42, 8 42 Z" fill="#f97316" /><ellipse cx="32" cy="38" rx="28" ry="8" fill="#f97316" /><path d="M4 40 C4 40, 16 44, 32 44 C48 44, 60 40, 60 40 L60 42 C60 46, 48 50, 32 50 C16 50, 4 46, 4 42 Z" fill="#ea580c" /><circle cx="32" cy="14" r="4" fill="#fbbf24" /></svg>}
+                    {isOrangeCap && <span className="text-sm" style={{ filter: "sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.1)" }}>🧢</span>}
                   </div>
                   <span className="text-white/40 text-[10px] font-semibold uppercase tracking-wider">
                     {TEAM_NAMES[agent.team] || agent.team}
