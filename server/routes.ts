@@ -216,6 +216,7 @@ export async function registerRoutes(
         date: req.body.date ? new Date(req.body.date) : new Date(),
       });
       const score = await storage.addScore(data);
+      celebrationTrigger = { timestamp: Date.now(), type: "auto" };
       res.status(201).json(score);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -253,6 +254,9 @@ export async function registerRoutes(
       }));
 
       const created = await storage.addScores(mapped);
+      if (created.length > 0) {
+        celebrationTrigger = { timestamp: Date.now(), type: "auto" };
+      }
       res.status(201).json(created);
     } catch (error: any) {
       res.status(400).json({ message: error.message });
@@ -305,6 +309,10 @@ export async function registerRoutes(
         });
 
         processedCount++;
+      }
+
+      if (processedCount > 0) {
+        celebrationTrigger = { timestamp: Date.now(), type: "auto" };
       }
 
       res.json({ 

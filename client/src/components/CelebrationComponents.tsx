@@ -103,16 +103,73 @@ export function FireworksOverlay({ show }: { show: boolean }) {
   return <canvas ref={canvasRef} className="fixed inset-0 z-50 pointer-events-none" style={{ mixBlendMode: "screen" }} />;
 }
 
+function OrangeCapCard({ csat }: { csat: RecentCsat }) {
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none" data-testid="celebration-card-orange-cap">
+      <div className="bg-black/70 absolute inset-0" />
+      <div className="relative z-10 animate-in fade-in zoom-in duration-500">
+        <div className="text-center mb-5">
+          <div className="text-6xl mb-2 animate-bounce inline-block">🧢</div>
+          <div className="text-orange-400 text-2xl font-extrabold tracking-wide uppercase drop-shadow-lg">Orange Cap Holder</div>
+          <div className="text-orange-300/60 text-xs font-semibold mt-1 uppercase tracking-widest">Top Run Scorer of the Tournament</div>
+        </div>
+
+        <div className="bg-gradient-to-br from-orange-600 via-amber-500 to-yellow-500 rounded-3xl p-1 max-w-md mx-auto shadow-2xl shadow-orange-500/40">
+          <div className="bg-gradient-to-br from-orange-950 via-amber-950 to-yellow-950 rounded-[22px] p-8 relative overflow-hidden">
+            <div className="absolute -right-6 -top-6 opacity-[0.08] text-[140px]">🧢</div>
+            <div className="absolute -left-4 -bottom-6 opacity-[0.06] text-[120px] rotate-12">🏏</div>
+            <div className="absolute top-3 right-3 bg-orange-500/30 backdrop-blur-sm rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-orange-200 border border-orange-400/30 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-pulse" />
+              Orange Cap
+            </div>
+
+            <div className="relative z-10">
+              <div className="flex items-center gap-5 mb-6">
+                <div className="relative">
+                  <CelebrationAvatar name={csat.agentName} photo={csat.agentPhoto} className="border-4 border-orange-400 shadow-xl shadow-orange-500/30 ring-2 ring-orange-300/20 ring-offset-2 ring-offset-orange-950" />
+                  <div className="absolute -top-2 -right-2 text-2xl">🧢</div>
+                </div>
+                <div>
+                  <h2 className="text-white font-extrabold text-2xl leading-tight drop-shadow">{csat.agentName}</h2>
+                  <span className="inline-flex items-center text-xs font-bold text-orange-300 bg-orange-500/20 px-3 py-1 rounded-full border border-orange-400/30 mt-1">
+                    {TEAM_NAMES[csat.agentTeam] || csat.agentTeam}
+                  </span>
+                </div>
+              </div>
+
+              <div className="bg-orange-500/15 backdrop-blur-sm rounded-2xl p-5 mb-4 border border-orange-400/20">
+                <div className="text-center">
+                  <p className="text-orange-300/60 text-[10px] font-semibold uppercase tracking-wider mb-2">Total Runs Scored</p>
+                  <p className="text-orange-300 font-extrabold text-5xl tracking-tight drop-shadow-lg">{csat.comment?.match(/(\d+)/)?.[1] || "0"}</p>
+                  <p className="text-orange-400/50 text-xs mt-1 font-medium">CSATs (Survey + Email)</p>
+                </div>
+              </div>
+
+              <div className="bg-orange-500/10 backdrop-blur-sm rounded-xl p-4 border border-orange-400/15">
+                <div className="flex items-center justify-center gap-2">
+                  <span className="text-xl">🏆</span>
+                  <p className="text-orange-200/90 text-sm font-semibold">Leading the tournament!</p>
+                  <span className="text-xl">🏆</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: number; total: number }) {
+  if (csat.id === -1) return <OrangeCapCard csat={csat} />;
+
   const colors = TEAM_COLORS[csat.agentTeam] || TEAM_COLORS.SMB;
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none" data-testid={`celebration-card-${csat.id}`}>
       <div className="bg-black/60 absolute inset-0" />
       <div className="relative z-10 animate-in fade-in zoom-in duration-500">
         <div className="text-center mb-4">
-          <span className="text-amber-400 text-lg font-bold animate-bounce inline-block">
-            {csat.id === -1 ? "🏆 ORANGE CAP HOLDER! 🏆" : "🏏 BOUNDARY! NEW CSAT! 🏏"}
-          </span>
+          <span className="text-amber-400 text-lg font-bold animate-bounce inline-block">🏏 BOUNDARY! NEW CSAT! 🏏</span>
         </div>
         <div className={`bg-gradient-to-br ${colors.gradient} rounded-3xl p-8 border-2 ${colors.border}/50 shadow-2xl max-w-md mx-auto relative overflow-hidden`}>
           <div className="absolute -right-8 -top-8 opacity-[0.06] text-[150px]">🏏</div>
@@ -135,7 +192,7 @@ function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: numb
                   <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Type</p>
                   <p className="text-white font-bold text-sm">{csat.type === "email" ? "📧 Email CSAT" : "📋 Survey CSAT"}</p>
                 </div>
-                {csat.value !== null && csat.id !== -1 && (
+                {csat.value !== null && (
                   <div className="text-center flex-1">
                     <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Score</p>
                     <p className="text-emerald-400 font-extrabold text-2xl">{csat.value}/10</p>
@@ -149,7 +206,7 @@ function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: numb
             </div>
             {csat.comment && (
               <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 border border-white/10">
-                <p className="text-white/40 text-[10px] font-semibold uppercase tracking-wider mb-2">💬 {csat.id === -1 ? "Status" : "Customer Says"}</p>
+                <p className="text-white/40 text-[10px] font-semibold uppercase tracking-wider mb-2">💬 Customer Says</p>
                 <p className="text-white/90 text-sm italic leading-relaxed">"{csat.comment}"</p>
               </div>
             )}
@@ -201,7 +258,10 @@ export function useCelebrationTrigger(leaderboard: any[]) {
   const [celebrationBatchId, setCelebrationBatchId] = useState(0);
   const celebratedIdsRef = useRef<Set<number>>(new Set());
   const lastTriggerTimestampRef = useRef<number>(0);
+  const isCelebratingRef = useRef(false);
   const triggerPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => { isCelebratingRef.current = isCelebrating; }, [isCelebrating]);
 
   const buildOrangeCapCsat = useCallback((): RecentCsat | null => {
     if (leaderboard.length === 0) return null;
@@ -232,11 +292,11 @@ export function useCelebrationTrigger(leaderboard: any[]) {
 
   const pollForCelebrationTrigger = useCallback(async () => {
     try {
-      const res = await fetch("/api/celebration-trigger?since=5000");
+      const res = await fetch("/api/celebration-trigger?since=30000");
       if (!res.ok) return;
       const data = await res.json();
       if (data.triggered && data.timestamp > lastTriggerTimestampRef.current) {
-        if (isCelebrating) return;
+        if (isCelebratingRef.current) return;
         lastTriggerTimestampRef.current = data.timestamp;
         const csatRes = await fetch("/api/recent-csats?since=900000");
         if (!csatRes.ok) return;
@@ -250,7 +310,7 @@ export function useCelebrationTrigger(leaderboard: any[]) {
         }
       }
     } catch {}
-  }, [triggerCelebration, buildOrangeCapCsat, isCelebrating]);
+  }, [triggerCelebration, buildOrangeCapCsat]);
 
   useEffect(() => {
     triggerPollRef.current = setInterval(pollForCelebrationTrigger, 2000);
