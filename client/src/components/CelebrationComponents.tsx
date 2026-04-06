@@ -143,7 +143,7 @@ function OrangeCapCard({ csat }: { csat: RecentCsat }) {
                 <div className="text-center">
                   <p className="text-orange-300/60 text-[10px] font-semibold uppercase tracking-wider mb-2">Total Runs Scored</p>
                   <p className="text-orange-300 font-extrabold text-5xl tracking-tight drop-shadow-lg">{csat.comment?.match(/(\d+)/)?.[1] || "0"}</p>
-                  <p className="text-orange-400/50 text-xs mt-1 font-medium">CSATs (Survey + Email)</p>
+                  <p className="text-orange-400/50 text-xs mt-1 font-medium">IPL Runs</p>
                 </div>
               </div>
 
@@ -287,11 +287,11 @@ export function useCelebrationTrigger(leaderboard: any[]) {
   const buildOrangeCapCsat = useCallback((): RecentCsat | null => {
     if (leaderboard.length === 0) return null;
     const top = leaderboard.reduce((best: any, agent: any) => {
-      const agentCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
-      const bestCsats = (best.csatSurvey || 0) + (best.csatEmail || 0);
-      return agentCsats > bestCsats ? agent : best;
+      const agentRuns = agent.iplRuns ?? ((agent.csatSurvey || 0) + (agent.csatEmail || 0));
+      const bestRuns = best.iplRuns ?? ((best.csatSurvey || 0) + (best.csatEmail || 0));
+      return agentRuns > bestRuns ? agent : best;
     }, leaderboard[0]);
-    const totalRuns = (top.csatSurvey || 0) + (top.csatEmail || 0);
+    const totalRuns = top.iplRuns ?? ((top.csatSurvey || 0) + (top.csatEmail || 0));
     if (totalRuns === 0) return null;
     return { id: -1, agentId: top.id, agentName: top.name, agentPhoto: top.photo, agentTeam: top.team, type: "survey", value: 10, comment: `🏆 Orange Cap Holder — ${totalRuns} Runs!`, date: new Date().toISOString() };
   }, [leaderboard]);

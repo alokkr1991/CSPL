@@ -49,6 +49,13 @@ const TEAM_NAMES: Record<string, string> = {
   Training: "Training Royal Challengers",
 };
 
+const TEAM_LOGOS: Record<string, string> = {
+  SMB: "⚔️",
+  ETS: "🦁",
+  PHLY: "🛡️",
+  Training: "👑",
+};
+
 const AVATAR_COLORS = [
   "bg-indigo-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500",
   "bg-cyan-500", "bg-violet-500", "bg-pink-500", "bg-teal-500",
@@ -154,7 +161,7 @@ function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
         <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-500/30 rounded-full px-5 py-2 mb-3">
           <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">IPL CSAT Premier League {new Date().getFullYear()}</span>
         </div>
-        <p className="text-slate-400 text-xs">The entire month is one match — CSATs are Runs, DSATs are Wickets</p>
+        <p className="text-slate-400 text-xs">The entire month is one match — 10 CSAT = 10 Runs, 9 = 9 Runs, 7-8 = Dot Ball, &lt;7 = Wicket</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -174,8 +181,8 @@ function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
               <div className="absolute -right-6 -bottom-6 opacity-[0.06] text-8xl">🏏</div>
               <div className="relative z-10">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className={`w-8 h-8 ${colors.bg} rounded-lg flex items-center justify-center text-white font-bold text-xs`}>
-                    {team.code.slice(0, 2)}
+                  <div className={`w-10 h-10 ${colors.bg} rounded-lg flex items-center justify-center text-xl`}>
+                    {TEAM_LOGOS[team.code] || "🏏"}
                   </div>
                   <div>
                     <p className="text-white font-bold text-sm leading-tight">{TEAM_NAMES[team.code] || team.code}</p>
@@ -199,7 +206,7 @@ function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
 
 function OrangeCapBanner({ agent, teamCode }: { agent: any; teamCode: string }) {
   if (!agent) return null;
-  const totalCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
+  const totalRuns = agent.iplRuns || 0;
 
   return (
     <div className="bg-gradient-to-r from-orange-600/20 via-orange-500/10 to-amber-600/20 border border-orange-500/30 rounded-2xl p-5 mb-8 relative overflow-hidden" data-testid="orange-cap-banner">
@@ -214,13 +221,13 @@ function OrangeCapBanner({ agent, teamCode }: { agent: any; teamCode: string }) 
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="bg-orange-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">Orange Cap</span>
-            <span className="text-orange-300/60 text-xs">{TEAM_NAMES[teamCode] || teamCode}</span>
+            <span className="text-orange-300/60 text-xs">{TEAM_LOGOS[teamCode] || ""} {TEAM_NAMES[teamCode] || teamCode}</span>
           </div>
           <h3 className="text-white font-bold text-2xl">{agent.name}</h3>
           <div className="flex items-center gap-3 mt-1">
-            <span className="text-orange-300 text-sm font-semibold">{totalCsats} Runs (CSATs)</span>
+            <span className="text-orange-300 text-sm font-semibold">{totalRuns} Runs</span>
             <span className="text-white/30">|</span>
-            <span className="text-emerald-400 text-sm font-semibold">₹{agent.earnings?.toLocaleString()}</span>
+            <span className="text-red-300 text-sm font-semibold">{agent.iplWickets || 0} Wkts</span>
           </div>
         </div>
       </div>
@@ -250,9 +257,11 @@ function BroadcastTable({ agents, orangeCapAgent }: { agents: any[]; orangeCapAg
 
         {agents.map((agent: any, index: number) => {
           const rank = index + 1;
-          const totalCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
-          const totalBalls = totalCsats + (agent.dsat || 0);
-          const strikeRate = totalBalls > 0 ? ((totalCsats / totalBalls) * 100).toFixed(1) : "0.0";
+          const iplRuns = agent.iplRuns || 0;
+          const iplWickets = agent.iplWickets || 0;
+          const totalBalls = iplRuns + iplWickets;
+          const strikeRate = totalBalls > 0 ? ((iplRuns / totalBalls) * 100).toFixed(1) : "0.0";
+          const netRuns = Math.max(0, iplRuns - iplWickets);
           const colors = TEAM_COLORS[agent.team] || TEAM_COLORS.SMB;
           const isOrangeCap = orangeCapAgent?.id === agent.id;
 
@@ -293,29 +302,29 @@ function BroadcastTable({ agents, orangeCapAgent }: { agents: any[]; orangeCapAg
                     {isOrangeCap && <span className="text-sm" style={{ filter: "sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.1)" }}>🧢</span>}
                   </div>
                   <span className="text-white/40 text-[10px] font-semibold uppercase tracking-wider">
-                    {TEAM_NAMES[agent.team] || agent.team}
+                    {TEAM_LOGOS[agent.team] || ""} {TEAM_NAMES[agent.team] || agent.team}
                   </span>
                 </div>
               </div>
 
               <div className="text-center font-extrabold text-2xl text-white">
-                {totalCsats}
+                {iplRuns}
               </div>
 
               <div className="text-center font-bold text-xl text-red-300">
-                {agent.dsat || 0}
+                {iplWickets}
               </div>
 
               <div className="text-center font-bold text-lg text-white/80">
                 {strikeRate}
               </div>
 
-              <div className={`text-center font-bold text-lg ${agent.effectiveCsat >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                {agent.effectiveCsat}
+              <div className={`text-center font-bold text-lg ${netRuns >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                {netRuns}
               </div>
 
               <div className={`text-right pr-2 font-extrabold text-2xl ${rank === 1 ? "text-amber-400" : "text-emerald-400"}`}>
-                ₹{agent.earnings?.toLocaleString()}
+                ₹{(netRuns * 100).toLocaleString()}
               </div>
             </div>
           );
@@ -337,9 +346,9 @@ export default function IPL() {
   const scrollSpeed = 0.8;
 
   const { data: leaderboard = [] } = useQuery({
-    queryKey: ["/api/leaderboard"],
+    queryKey: ["/api/ipl-leaderboard"],
     queryFn: async () => {
-      const res = await fetch("/api/leaderboard");
+      const res = await fetch("/api/ipl-leaderboard");
       if (!res.ok) throw new Error("Failed to fetch leaderboard");
       return res.json();
     },
@@ -362,9 +371,8 @@ export default function IPL() {
     leaderboard.forEach((agent: any) => {
       const team = agent.team || "Unassigned";
       if (!teamMap[team]) teamMap[team] = { runs: 0, wickets: 0, players: [] };
-      const csats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
-      teamMap[team].runs += csats;
-      teamMap[team].wickets += agent.dsat || 0;
+      teamMap[team].runs += agent.iplRuns || 0;
+      teamMap[team].wickets += agent.iplWickets || 0;
       teamMap[team].players.push(agent);
     });
 
@@ -387,9 +395,7 @@ export default function IPL() {
   const orangeCapAgent = useMemo(() => {
     if (leaderboard.length === 0) return null;
     return leaderboard.reduce((top: any, agent: any) => {
-      const agentCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
-      const topCsats = (top.csatSurvey || 0) + (top.csatEmail || 0);
-      return agentCsats > topCsats ? agent : top;
+      return (agent.iplRuns || 0) > (top.iplRuns || 0) ? agent : top;
     }, leaderboard[0]);
   }, [leaderboard]);
 

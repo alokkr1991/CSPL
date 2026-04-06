@@ -363,6 +363,46 @@ export async function registerRoutes(
     }
   });
 
+  app.get("/api/ipl-leaderboard", async (_req, res) => {
+    try {
+      const agentsList = await storage.getAgents();
+      const allScores = await storage.getAllScores();
+      
+      const leaderboard = agentsList.map(agent => {
+        const agentScores = allScores.filter(s => s.agentId === agent.id);
+        let iplRuns = 0, iplWickets = 0;
+        
+        agentScores.forEach(s => {
+          if (s.type === 'escalation') {
+            iplWickets += s.count || 1;
+          } else if (s.type === 'email' && s.value === null) {
+            iplRuns += 10;
+          } else if (s.value !== null && s.value !== undefined) {
+            if (s.value >= 9) {
+              iplRuns += s.value;
+            } else if (s.value < 7) {
+              iplWickets++;
+            }
+          }
+        });
+
+        return {
+          id: agent.id,
+          name: agent.name,
+          photo: agent.photo,
+          team: agent.team,
+          iplRuns,
+          iplWickets,
+        };
+      });
+
+      leaderboard.sort((a, b) => b.iplRuns - a.iplRuns);
+      res.json(leaderboard);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   app.get("/api/leaderboard", async (_req, res) => {
     try {
       const agentsList = await storage.getAgents();
