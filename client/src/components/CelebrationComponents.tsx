@@ -1,0 +1,261 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+
+const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gradient: string; light: string; accent: string }> = {
+  SMB: { bg: "bg-blue-600", border: "border-blue-500", text: "text-blue-400", gradient: "from-blue-900 via-blue-800 to-blue-700", light: "bg-blue-500/15", accent: "#3b82f6" },
+  ETS: { bg: "bg-red-600", border: "border-red-500", text: "text-red-400", gradient: "from-red-900 via-red-800 to-red-700", light: "bg-red-500/15", accent: "#ef4444" },
+  PHLY: { bg: "bg-purple-700", border: "border-purple-500", text: "text-purple-300", gradient: "from-purple-900 via-purple-800 to-purple-700", light: "bg-purple-500/15", accent: "#a855f7" },
+  Training: { bg: "bg-emerald-600", border: "border-emerald-500", text: "text-emerald-400", gradient: "from-emerald-900 via-emerald-800 to-emerald-700", light: "bg-emerald-500/15", accent: "#10b981" },
+};
+
+const TEAM_NAMES: Record<string, string> = {
+  SMB: "SMB Super Kings",
+  ETS: "ETS Royal Challengers",
+  PHLY: "PHLY Knight Riders",
+  Training: "Training Titans",
+};
+
+const AVATAR_COLORS = [
+  "bg-indigo-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500",
+  "bg-cyan-500", "bg-violet-500", "bg-pink-500", "bg-teal-500",
+  "bg-orange-500", "bg-blue-500", "bg-lime-600", "bg-fuchsia-500",
+];
+
+function getInitials(name: string) {
+  return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+}
+
+function getAvatarColor(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+export interface RecentCsat {
+  id: number;
+  agentId: number;
+  agentName: string;
+  agentPhoto: string | null;
+  agentTeam: string;
+  type: string;
+  value: number | null;
+  comment: string | null;
+  date: string;
+}
+
+function CelebrationAvatar({ name, photo, className = "" }: { name: string; photo?: string | null; className?: string }) {
+  const [imgError, setImgError] = useState(false);
+  const hasValidPhoto = photo && !photo.includes("pravatar.cc") && !imgError;
+  if (hasValidPhoto) {
+    return <img src={photo} alt={name} className={`w-24 h-24 text-3xl rounded-full object-cover ${className}`} onError={() => setImgError(true)} />;
+  }
+  return (
+    <div className={`w-24 h-24 text-3xl ${getAvatarColor(name)} rounded-full flex items-center justify-center text-white font-bold ${className}`}>
+      {getInitials(name)}
+    </div>
+  );
+}
+
+export function FireworksOverlay({ show }: { show: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animRef = useRef<number>();
+
+  useEffect(() => {
+    if (!show || !canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ["#ff0000", "#ff6600", "#ffcc00", "#00ff00", "#00ccff", "#ff00ff", "#ffffff", "#ff3366", "#66ff33", "#3366ff"];
+    interface Particle { x: number; y: number; vx: number; vy: number; color: string; alpha: number; size: number; decay: number; gravity: number; }
+    let particles: Particle[] = [];
+    let startTime = Date.now();
+    function createBurst(cx: number, cy: number) {
+      const count = 60 + Math.floor(Math.random() * 40);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+        const speed = 2 + Math.random() * 6;
+        particles.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, color: colors[Math.floor(Math.random() * colors.length)], alpha: 1, size: 2 + Math.random() * 3, decay: 0.012 + Math.random() * 0.008, gravity: 0.04 });
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      setTimeout(() => createBurst(100 + Math.random() * (canvas.width - 200), 80 + Math.random() * (canvas.height * 0.5)), i * 300);
+    }
+    function animate() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles = particles.filter(p => p.alpha > 0.01);
+      for (const p of particles) {
+        p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.vx *= 0.99; p.alpha -= p.decay;
+        ctx.globalAlpha = Math.max(0, p.alpha); ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = Math.max(0, p.alpha * 0.3);
+        ctx.beginPath(); ctx.arc(p.x - p.vx * 2, p.y - p.vy * 2, p.size * 0.6, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      if (Date.now() - startTime < 4000 || particles.length > 0) animRef.current = requestAnimationFrame(animate);
+    }
+    animRef.current = requestAnimationFrame(animate);
+    return () => { if (animRef.current) cancelAnimationFrame(animRef.current); };
+  }, [show]);
+
+  if (!show) return null;
+  return <canvas ref={canvasRef} className="fixed inset-0 z-50 pointer-events-none" style={{ mixBlendMode: "screen" }} />;
+}
+
+function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: number; total: number }) {
+  const colors = TEAM_COLORS[csat.agentTeam] || TEAM_COLORS.SMB;
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none" data-testid={`celebration-card-${csat.id}`}>
+      <div className="bg-black/60 absolute inset-0" />
+      <div className="relative z-10 animate-in fade-in zoom-in duration-500">
+        <div className="text-center mb-4">
+          <span className="text-amber-400 text-lg font-bold animate-bounce inline-block">
+            {csat.id === -1 ? "🏆 ORANGE CAP HOLDER! 🏆" : "🏏 BOUNDARY! NEW CSAT! 🏏"}
+          </span>
+        </div>
+        <div className={`bg-gradient-to-br ${colors.gradient} rounded-3xl p-8 border-2 ${colors.border}/50 shadow-2xl max-w-md mx-auto relative overflow-hidden`}>
+          <div className="absolute -right-8 -top-8 opacity-[0.06] text-[150px]">🏏</div>
+          <div className="absolute -left-4 -bottom-4 opacity-[0.04] text-[100px] rotate-12">🏆</div>
+          <div className="relative z-10">
+            <div className="flex items-center gap-4 mb-5">
+              <CelebrationAvatar name={csat.agentName} photo={csat.agentPhoto} className={`border-4 ${colors.border} shadow-xl`} />
+              <div>
+                <h2 className="text-white font-extrabold text-2xl leading-tight">{csat.agentName}</h2>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className={`inline-flex items-center text-xs font-bold ${colors.text} ${colors.light} px-3 py-1 rounded-full border ${colors.border}/30`}>
+                    {TEAM_NAMES[csat.agentTeam] || csat.agentTeam}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 mb-4 border border-white/10">
+              <div className="flex items-center justify-between">
+                <div className="text-center flex-1">
+                  <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Type</p>
+                  <p className="text-white font-bold text-sm">{csat.type === "email" ? "📧 Email CSAT" : "📋 Survey CSAT"}</p>
+                </div>
+                {csat.value !== null && csat.id !== -1 && (
+                  <div className="text-center flex-1">
+                    <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Score</p>
+                    <p className="text-emerald-400 font-extrabold text-2xl">{csat.value}/10</p>
+                  </div>
+                )}
+                <div className="text-center flex-1">
+                  <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Reward</p>
+                  <p className="text-amber-400 font-extrabold text-lg">+₹100</p>
+                </div>
+              </div>
+            </div>
+            {csat.comment && (
+              <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+                <p className="text-white/40 text-[10px] font-semibold uppercase tracking-wider mb-2">💬 {csat.id === -1 ? "Status" : "Customer Says"}</p>
+                <p className="text-white/90 text-sm italic leading-relaxed">"{csat.comment}"</p>
+              </div>
+            )}
+          </div>
+        </div>
+        {total > 1 && (
+          <div className="text-center mt-4">
+            <span className="text-white/60 text-xs font-medium">{index + 1} of {total} new CSATs</span>
+            <div className="flex items-center justify-center gap-1.5 mt-2">
+              {Array.from({ length: total }).map((_, i) => (
+                <div key={i} className={`w-2 h-2 rounded-full transition-all ${i === index ? "bg-amber-400 scale-125" : "bg-white/20"}`} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function CelebrationOverlay({ csats, batchId, onComplete }: { csats: RecentCsat[]; batchId: number; onComplete: () => void }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => { setCurrentIndex(0); }, [batchId]);
+
+  useEffect(() => {
+    if (csats.length === 0) { onComplete(); return; }
+    if (currentIndex >= csats.length) { onComplete(); return; }
+    const timer = setTimeout(() => {
+      if (currentIndex < csats.length - 1) setCurrentIndex(prev => prev + 1);
+      else onComplete();
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [currentIndex, csats.length, onComplete, batchId]);
+
+  if (csats.length === 0 || currentIndex >= csats.length) return null;
+
+  return (
+    <>
+      <FireworksOverlay show={true} key={`fireworks-${batchId}-${currentIndex}`} />
+      <CelebrationCard csat={csats[currentIndex]} index={currentIndex} total={csats.length} />
+    </>
+  );
+}
+
+export function useCelebrationTrigger(leaderboard: any[]) {
+  const [celebrationCsats, setCelebrationCsats] = useState<RecentCsat[]>([]);
+  const [isCelebrating, setIsCelebrating] = useState(false);
+  const [celebrationBatchId, setCelebrationBatchId] = useState(0);
+  const celebratedIdsRef = useRef<Set<number>>(new Set());
+  const lastTriggerTimestampRef = useRef<number>(0);
+  const triggerPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const buildOrangeCapCsat = useCallback((): RecentCsat | null => {
+    if (leaderboard.length === 0) return null;
+    const top = leaderboard.reduce((best: any, agent: any) => {
+      const agentCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
+      const bestCsats = (best.csatSurvey || 0) + (best.csatEmail || 0);
+      return agentCsats > bestCsats ? agent : best;
+    }, leaderboard[0]);
+    const totalRuns = (top.csatSurvey || 0) + (top.csatEmail || 0);
+    if (totalRuns === 0) return null;
+    return { id: -1, agentId: top.id, agentName: top.name, agentPhoto: top.photo, agentTeam: top.team, type: "survey", value: 10, comment: `🏆 Orange Cap Holder — ${totalRuns} Runs!`, date: new Date().toISOString() };
+  }, [leaderboard]);
+
+  const triggerCelebration = useCallback((newCsats: RecentCsat[], skipDedup = false) => {
+    if (newCsats.length === 0) return;
+    const uncelebrated = skipDedup ? newCsats : newCsats.filter(c => !celebratedIdsRef.current.has(c.id));
+    if (uncelebrated.length === 0) return;
+    uncelebrated.forEach(c => celebratedIdsRef.current.add(c.id));
+    setCelebrationCsats(uncelebrated);
+    setCelebrationBatchId(prev => prev + 1);
+    setIsCelebrating(true);
+  }, []);
+
+  const handleCelebrationComplete = useCallback(() => {
+    setIsCelebrating(false);
+    setCelebrationCsats([]);
+  }, []);
+
+  const pollForCelebrationTrigger = useCallback(async () => {
+    try {
+      const res = await fetch("/api/celebration-trigger?since=5000");
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.triggered && data.timestamp > lastTriggerTimestampRef.current) {
+        if (isCelebrating) return;
+        lastTriggerTimestampRef.current = data.timestamp;
+        const csatRes = await fetch("/api/recent-csats?since=900000");
+        if (!csatRes.ok) return;
+        const csats: RecentCsat[] = await csatRes.json();
+        const uncelebrated = csats.filter(c => !celebratedIdsRef.current.has(c.id));
+        if (uncelebrated.length > 0) {
+          triggerCelebration(uncelebrated);
+        } else {
+          const orangeCap = buildOrangeCapCsat();
+          if (orangeCap) triggerCelebration([orangeCap], true);
+        }
+      }
+    } catch {}
+  }, [triggerCelebration, buildOrangeCapCsat, isCelebrating]);
+
+  useEffect(() => {
+    triggerPollRef.current = setInterval(pollForCelebrationTrigger, 2000);
+    return () => { if (triggerPollRef.current) clearInterval(triggerPollRef.current); };
+  }, [pollForCelebrationTrigger]);
+
+  return { celebrationCsats, isCelebrating, celebrationBatchId, handleCelebrationComplete, triggerCelebration, celebratedIdsRef, buildOrangeCapCsat };
+}

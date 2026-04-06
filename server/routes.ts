@@ -7,6 +7,8 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 
+let celebrationTrigger: { timestamp: number; type: "manual" | "auto" } | null = null;
+
 const VIEWER_ACCOUNTS = [
   { email: "sreeram.vishwanathan@bridgestone.com", password: "Azuga@123", role: "viewer" },
 ];
@@ -310,6 +312,20 @@ export async function registerRoutes(
       });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.post("/api/celebrate", async (_req, res) => {
+    celebrationTrigger = { timestamp: Date.now(), type: "manual" };
+    res.json({ ok: true });
+  });
+
+  app.get("/api/celebration-trigger", async (req, res) => {
+    const since = parseInt(req.query.since as string) || 10000;
+    if (celebrationTrigger && Date.now() - celebrationTrigger.timestamp < since) {
+      res.json({ triggered: true, timestamp: celebrationTrigger.timestamp, type: celebrationTrigger.type });
+    } else {
+      res.json({ triggered: false });
     }
   });
 

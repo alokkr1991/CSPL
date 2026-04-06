@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Award, MessageSquare, Mail, AlertCircle, Trophy, Play, Square, Maximize, Minimize, TrendingUp, IndianRupee, BarChart3 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
+import { CelebrationOverlay, useCelebrationTrigger } from "../components/CelebrationComponents";
 
 const AVATAR_COLORS = [
   "bg-indigo-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500",
@@ -167,6 +168,8 @@ export default function Display() {
     refetchInterval: 30000,
   });
 
+  const { celebrationCsats, isCelebrating, celebrationBatchId, handleCelebrationComplete } = useCelebrationTrigger(leaderboard);
+
   const handleMouseMove = useCallback(() => {
     setShowControls(true);
     if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
@@ -316,6 +319,9 @@ export default function Display() {
       onClick={handleMouseMove}
       style={{ cursor: showControls ? "default" : "none" }}
     >
+      {isCelebrating && celebrationCsats.length > 0 && (
+        <CelebrationOverlay csats={celebrationCsats} batchId={celebrationBatchId} onComplete={handleCelebrationComplete} />
+      )}
       <div className={`absolute top-0 left-0 right-0 z-20 transition-all duration-500 ${showControls ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-full"}`}>
         <div className="bg-gradient-to-b from-slate-900/95 to-transparent pb-8 pt-4 px-6">
           <div className="flex items-center justify-between max-w-6xl mx-auto">
