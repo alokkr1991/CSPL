@@ -480,7 +480,7 @@ function PlayerCard({ agent, rank, isOrangeCap }: { agent: any; rank: number; is
 
   return (
     <div
-      className={`mb-3 rounded-2xl p-4 flex items-center gap-4 transition-all ${
+      className={`mb-2 rounded-2xl px-5 py-4 flex items-center gap-5 transition-all ${
         rank === 1
           ? "bg-gradient-to-r from-amber-500/15 to-amber-400/5 border border-amber-500/30 shadow-lg shadow-amber-500/10"
           : rank === 2
@@ -491,7 +491,7 @@ function PlayerCard({ agent, rank, isOrangeCap }: { agent: any; rank: number; is
       }`}
       data-testid={`player-card-${agent.id}`}
     >
-      <div className={`w-10 text-center font-bold text-xl ${
+      <div className={`w-12 text-center font-bold text-2xl ${
         rank === 1 ? "text-amber-400" : rank === 2 ? "text-slate-300" : rank === 3 ? "text-orange-400" : "text-slate-500"
       }`}>
         {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`}
@@ -501,51 +501,51 @@ function PlayerCard({ agent, rank, isOrangeCap }: { agent: any; rank: number; is
         <AgentAvatar
           name={agent.name}
           photo={agent.photo}
-          size={isTop3 ? "lg" : "md"}
-          className={`border-2 ${rank === 1 ? "border-amber-400 shadow-lg shadow-amber-400/30" : rank === 2 ? "border-slate-300" : rank === 3 ? "border-orange-400" : "border-white/20"}`}
+          size={isTop3 ? "xl" : "lg"}
+          className={`border-3 ${rank === 1 ? "border-amber-400 shadow-lg shadow-amber-400/30" : rank === 2 ? "border-slate-300" : rank === 3 ? "border-orange-400" : "border-white/20"}`}
         />
         {isOrangeCap && (
-          <div className="absolute -top-2 -right-2 bg-orange-500 text-white rounded-full p-1 shadow-lg">
-            <Award className="w-3.5 h-3.5" />
+          <div className="absolute -top-2 -right-2 bg-orange-500 text-white rounded-full p-1.5 shadow-lg">
+            <Award className="w-4 h-4" />
           </div>
         )}
       </div>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <h3 className={`font-bold truncate ${isTop3 ? "text-lg" : "text-base"} ${rank === 1 ? "text-amber-200" : "text-white"}`}>
+          <h3 className={`font-bold truncate ${isTop3 ? "text-xl" : "text-lg"} ${rank === 1 ? "text-amber-200" : "text-white"}`}>
             {agent.name}
           </h3>
           {isOrangeCap && (
-            <span className="bg-orange-500/20 text-orange-400 text-[9px] font-bold px-2 py-0.5 rounded-full border border-orange-500/30">🧢</span>
+            <span className="bg-orange-500/20 text-orange-400 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-orange-500/30">🧢</span>
           )}
         </div>
-        <div className="flex items-center gap-2 mt-0.5">
-          <span className={`inline-flex items-center text-[10px] font-bold ${colors.text} ${colors.light} px-2 py-0.5 rounded-md border ${colors.border}/20`}>
+        <div className="flex items-center gap-2 mt-1">
+          <span className={`inline-flex items-center text-xs font-bold ${colors.text} ${colors.light} px-2.5 py-1 rounded-md border ${colors.border}/20`}>
             {TEAM_NAMES[agent.team] || agent.team}
           </span>
         </div>
 
         <div className="flex items-center gap-3 mt-2 flex-wrap">
-          <span className="inline-flex items-center text-xs font-semibold bg-emerald-500/15 text-emerald-400 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+          <span className="inline-flex items-center text-sm font-semibold bg-emerald-500/15 text-emerald-400 px-3 py-1.5 rounded-lg border border-emerald-500/20">
             🏏 {totalCsats} Runs
           </span>
           {agent.dsat > 0 && (
-            <span className="inline-flex items-center text-xs font-semibold bg-red-500/15 text-red-400 px-2.5 py-1 rounded-lg border border-red-500/20">
+            <span className="inline-flex items-center text-sm font-semibold bg-red-500/15 text-red-400 px-3 py-1.5 rounded-lg border border-red-500/20">
               ❌ {agent.dsat} Wkts
             </span>
           )}
-          <span className="inline-flex items-center text-xs font-semibold bg-purple-500/15 text-purple-400 px-2.5 py-1 rounded-lg border border-purple-500/20">
+          <span className="inline-flex items-center text-sm font-semibold bg-purple-500/15 text-purple-400 px-3 py-1.5 rounded-lg border border-purple-500/20">
             SR: {strikeRate}
           </span>
         </div>
       </div>
 
-      <div className="text-right shrink-0">
-        <div className={`font-bold ${isTop3 ? "text-2xl" : "text-xl"} ${rank === 1 ? "text-amber-400" : "text-emerald-400"}`}>
+      <div className="text-right shrink-0 pl-4">
+        <div className={`font-extrabold ${isTop3 ? "text-4xl" : "text-3xl"} ${rank === 1 ? "text-amber-400" : "text-emerald-400"}`}>
           ₹{agent.earnings?.toLocaleString()}
         </div>
-        <div className="text-[10px] text-slate-400 font-medium mt-1">
+        <div className="text-xs text-slate-400 font-medium mt-1">
           {agent.effectiveCsat} valid runs
         </div>
       </div>
