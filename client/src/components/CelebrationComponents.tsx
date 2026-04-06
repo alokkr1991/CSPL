@@ -8,10 +8,10 @@ const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gr
 };
 
 const TEAM_NAMES: Record<string, string> = {
-  SMB: "SMB Super Kings",
-  ETS: "ETS Royal Challengers",
-  PHLY: "PHLY Knight Riders",
-  Training: "Training Titans",
+  SMB: "SMB Knight Riders",
+  ETS: "ETS Super Kings",
+  PHLY: "PHLY Titans",
+  Training: "Training Royal Challengers",
 };
 
 const AVATAR_COLORS = [
@@ -103,20 +103,39 @@ export function FireworksOverlay({ show }: { show: boolean }) {
   return <canvas ref={canvasRef} className="fixed inset-0 z-50 pointer-events-none" style={{ mixBlendMode: "screen" }} />;
 }
 
+function OrangeCapSvg({ size = 64, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" className={className} xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="capGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#f97316" />
+          <stop offset="50%" stopColor="#f59e0b" />
+          <stop offset="100%" stopColor="#eab308" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="32" cy="42" rx="28" ry="8" fill="#c2410c" />
+      <path d="M8 38 C8 22, 18 12, 32 12 C46 12, 56 22, 56 38 L56 42 C56 42, 44 36, 32 36 C20 36, 8 42, 8 42 Z" fill="url(#capGrad)" />
+      <ellipse cx="32" cy="38" rx="28" ry="8" fill="url(#capGrad)" />
+      <path d="M4 40 C4 40, 16 44, 32 44 C48 44, 60 40, 60 40 L60 42 C60 46, 48 50, 32 50 C16 50, 4 46, 4 42 Z" fill="#ea580c" />
+      <circle cx="32" cy="14" r="4" fill="#fbbf24" />
+    </svg>
+  );
+}
+
 function OrangeCapCard({ csat }: { csat: RecentCsat }) {
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none" data-testid="celebration-card-orange-cap">
       <div className="bg-black/70 absolute inset-0" />
       <div className="relative z-10 animate-in fade-in zoom-in duration-500">
         <div className="text-center mb-5">
-          <div className="text-6xl mb-2 animate-bounce inline-block">🧢</div>
+          <div className="mb-2 animate-bounce inline-block"><OrangeCapSvg size={72} /></div>
           <div className="text-orange-400 text-2xl font-extrabold tracking-wide uppercase drop-shadow-lg">Orange Cap Holder</div>
           <div className="text-orange-300/60 text-xs font-semibold mt-1 uppercase tracking-widest">Top Run Scorer of the Tournament</div>
         </div>
 
         <div className="bg-gradient-to-br from-orange-600 via-amber-500 to-yellow-500 rounded-3xl p-1 max-w-md mx-auto shadow-2xl shadow-orange-500/40">
           <div className="bg-gradient-to-br from-orange-950 via-amber-950 to-yellow-950 rounded-[22px] p-8 relative overflow-hidden">
-            <div className="absolute -right-6 -top-6 opacity-[0.08] text-[140px]">🧢</div>
+            <div className="absolute -right-6 -top-6 opacity-[0.08]"><OrangeCapSvg size={160} /></div>
             <div className="absolute -left-4 -bottom-6 opacity-[0.06] text-[120px] rotate-12">🏏</div>
             <div className="absolute top-3 right-3 bg-orange-500/30 backdrop-blur-sm rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-orange-200 border border-orange-400/30 flex items-center gap-1.5">
               <span className="w-1.5 h-1.5 bg-orange-400 rounded-full animate-pulse" />
@@ -127,7 +146,7 @@ function OrangeCapCard({ csat }: { csat: RecentCsat }) {
               <div className="flex items-center gap-5 mb-6">
                 <div className="relative">
                   <CelebrationAvatar name={csat.agentName} photo={csat.agentPhoto} className="border-4 border-orange-400 shadow-xl shadow-orange-500/30 ring-2 ring-orange-300/20 ring-offset-2 ring-offset-orange-950" />
-                  <div className="absolute -top-2 -right-2 text-2xl">🧢</div>
+                  <div className="absolute -top-2 -right-2"><OrangeCapSvg size={28} /></div>
                 </div>
                 <div>
                   <h2 className="text-white font-extrabold text-2xl leading-tight drop-shadow">{csat.agentName}</h2>
