@@ -162,7 +162,7 @@ function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
         <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-500/30 rounded-full px-5 py-2 mb-3">
           <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">IPL CSAT Premier League {new Date().getFullYear()}</span>
         </div>
-        <p className="text-slate-400 text-xs">10 CSAT = 10 Runs, 9 = 9 Runs, 7-8 = Dot Ball, ≤6 = -10 Runs + Wicket | CSAT = ₹100, DSAT = -₹100</p>
+        <p className="text-slate-400 text-xs">9-10 = 10 Runs, 7-8 = Dot Ball, ≤6 = -10 Runs + Wicket, Email = 10 Runs | CSAT = ₹100, DSAT = -₹100</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

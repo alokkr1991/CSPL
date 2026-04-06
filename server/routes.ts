@@ -381,7 +381,7 @@ export async function registerRoutes(
             iplEarnings += 100 * count;
           } else if (s.value !== null && s.value !== undefined) {
             if (s.value >= 9) {
-              iplRuns += s.value * count;
+              iplRuns += 10 * count;
               iplEarnings += 100 * count;
             } else if (s.value <= 6) {
               iplRuns -= 10 * count;
