@@ -14,6 +14,13 @@ const TEAM_NAMES: Record<string, string> = {
   Training: "Training Royal Challengers",
 };
 
+const TEAM_LOGOS: Record<string, string> = {
+  SMB: "⚔️",
+  ETS: "🦁",
+  PHLY: "🛡️",
+  Training: "👑",
+};
+
 const AVATAR_COLORS = [
   "bg-indigo-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500",
   "bg-cyan-500", "bg-violet-500", "bg-pink-500", "bg-teal-500",
@@ -166,23 +173,33 @@ function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: numb
   if (csat.id === -1) return <OrangeCapCard csat={csat} />;
 
   const colors = TEAM_COLORS[csat.agentTeam] || TEAM_COLORS.SMB;
+  const teamLogo = TEAM_LOGOS[csat.agentTeam] || "🏏";
+  const isDsat = csat.value !== null && csat.value < 7;
+  const reward = isDsat ? "-₹100" : "+₹100";
+  const rewardColor = isDsat ? "text-red-400" : "text-emerald-400";
+  const headerText = isDsat ? "💥 WICKET! DSAT! 💥" : "🏏 BOUNDARY! NEW CSAT! 🏏";
+
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none" data-testid={`celebration-card-${csat.id}`}>
       <div className="bg-black/60 absolute inset-0" />
       <div className="relative z-10 animate-in fade-in zoom-in duration-500">
         <div className="text-center mb-4">
-          <span className="text-amber-400 text-lg font-bold animate-bounce inline-block">🏏 BOUNDARY! NEW CSAT! 🏏</span>
+          <span className={`${isDsat ? "text-red-400" : "text-amber-400"} text-lg font-bold animate-bounce inline-block`}>{headerText}</span>
         </div>
         <div className={`bg-gradient-to-br ${colors.gradient} rounded-3xl p-8 border-2 ${colors.border}/50 shadow-2xl max-w-md mx-auto relative overflow-hidden`}>
-          <div className="absolute -right-8 -top-8 opacity-[0.06] text-[150px]">🏏</div>
+          <div className="absolute -right-6 -top-6 opacity-[0.12] text-[120px]">{teamLogo}</div>
           <div className="absolute -left-4 -bottom-4 opacity-[0.04] text-[100px] rotate-12">🏆</div>
           <div className="relative z-10">
             <div className="flex items-center gap-4 mb-5">
-              <CelebrationAvatar name={csat.agentName} photo={csat.agentPhoto} className={`border-4 ${colors.border} shadow-xl`} />
+              <div className="relative">
+                <CelebrationAvatar name={csat.agentName} photo={csat.agentPhoto} className={`border-4 ${colors.border} shadow-xl`} />
+                <div className="absolute -bottom-2 -right-2 text-3xl drop-shadow-lg">{teamLogo}</div>
+              </div>
               <div>
                 <h2 className="text-white font-extrabold text-2xl leading-tight">{csat.agentName}</h2>
                 <div className="flex items-center gap-2 mt-1">
                   <span className={`inline-flex items-center text-xs font-bold ${colors.text} ${colors.light} px-3 py-1 rounded-full border ${colors.border}/30`}>
+                    <span className="mr-1.5 text-base">{teamLogo}</span>
                     {TEAM_NAMES[csat.agentTeam] || csat.agentTeam}
                   </span>
                 </div>
@@ -197,12 +214,12 @@ function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: numb
                 {csat.value !== null && (
                   <div className="text-center flex-1">
                     <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Score</p>
-                    <p className="text-emerald-400 font-extrabold text-2xl">{csat.value}/10</p>
+                    <p className={`font-extrabold text-2xl ${isDsat ? "text-red-400" : "text-emerald-400"}`}>{csat.value}/10</p>
                   </div>
                 )}
                 <div className="text-center flex-1">
                   <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Reward</p>
-                  <p className="text-amber-400 font-extrabold text-lg">+₹100</p>
+                  <p className={`${rewardColor} font-extrabold text-lg`}>{reward}</p>
                 </div>
               </div>
             </div>
