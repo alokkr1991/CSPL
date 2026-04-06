@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Award, Play, Square, Maximize, Minimize } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 
-const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gradient: string; light: string; accent: string }> = {
+const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gradient: string; light: string; accent: string; rowBg: string }> = {
   SMB: {
     bg: "bg-blue-600",
     border: "border-blue-500",
@@ -10,6 +10,7 @@ const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gr
     gradient: "from-blue-900 via-blue-800 to-blue-700",
     light: "bg-blue-500/15",
     accent: "#3b82f6",
+    rowBg: "bg-blue-700/80",
   },
   ETS: {
     bg: "bg-red-600",
@@ -18,14 +19,16 @@ const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gr
     gradient: "from-red-900 via-red-800 to-red-700",
     light: "bg-red-500/15",
     accent: "#ef4444",
+    rowBg: "bg-red-700/80",
   },
   PHLY: {
-    bg: "bg-yellow-500",
-    border: "border-yellow-400",
-    text: "text-yellow-400",
-    gradient: "from-yellow-900 via-yellow-800 to-yellow-700",
-    light: "bg-yellow-500/15",
-    accent: "#eab308",
+    bg: "bg-purple-700",
+    border: "border-purple-500",
+    text: "text-purple-300",
+    gradient: "from-purple-900 via-purple-800 to-purple-700",
+    light: "bg-purple-500/15",
+    accent: "#a855f7",
+    rowBg: "bg-purple-700/80",
   },
   Training: {
     bg: "bg-emerald-600",
@@ -34,6 +37,7 @@ const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gr
     gradient: "from-emerald-900 via-emerald-800 to-emerald-700",
     light: "bg-emerald-500/15",
     accent: "#10b981",
+    rowBg: "bg-emerald-700/80",
   },
 };
 
@@ -471,83 +475,98 @@ function OrangeCapBanner({ agent, teamCode }: { agent: any; teamCode: string }) 
   );
 }
 
-function PlayerCard({ agent, rank, isOrangeCap }: { agent: any; rank: number; isOrangeCap: boolean }) {
-  const totalCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
-  const totalBalls = totalCsats + (agent.dsat || 0);
-  const strikeRate = totalBalls > 0 ? ((totalCsats / totalBalls) * 100).toFixed(1) : "0.0";
-  const colors = TEAM_COLORS[agent.team] || TEAM_COLORS.SMB;
-  const isTop3 = rank <= 3;
-
+function BroadcastTable({ agents, orangeCapAgent }: { agents: any[]; orangeCapAgent: any }) {
   return (
-    <div
-      className={`mb-2 rounded-2xl px-5 py-4 flex items-center gap-5 transition-all ${
-        rank === 1
-          ? "bg-gradient-to-r from-amber-500/15 to-amber-400/5 border border-amber-500/30 shadow-lg shadow-amber-500/10"
-          : rank === 2
-          ? "bg-gradient-to-r from-slate-400/10 to-slate-300/5 border border-slate-400/20"
-          : rank === 3
-          ? "bg-gradient-to-r from-orange-500/10 to-orange-400/5 border border-orange-500/20"
-          : "bg-white/5 border border-white/10"
-      }`}
-      data-testid={`player-card-${agent.id}`}
-    >
-      <div className={`w-12 text-center font-bold text-2xl ${
-        rank === 1 ? "text-amber-400" : rank === 2 ? "text-slate-300" : rank === 3 ? "text-orange-400" : "text-slate-500"
-      }`}>
-        {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`}
-      </div>
-
-      <div className="relative">
-        <AgentAvatar
-          name={agent.name}
-          photo={agent.photo}
-          size={isTop3 ? "xl" : "lg"}
-          className={`border-3 ${rank === 1 ? "border-amber-400 shadow-lg shadow-amber-400/30" : rank === 2 ? "border-slate-300" : rank === 3 ? "border-orange-400" : "border-white/20"}`}
-        />
-        {isOrangeCap && (
-          <div className="absolute -top-2 -right-2 bg-orange-500 text-white rounded-full p-1.5 shadow-lg">
-            <Award className="w-4 h-4" />
-          </div>
-        )}
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <h3 className={`font-bold truncate ${isTop3 ? "text-xl" : "text-lg"} ${rank === 1 ? "text-amber-200" : "text-white"}`}>
-            {agent.name}
-          </h3>
-          {isOrangeCap && (
-            <span className="bg-orange-500/20 text-orange-400 text-[10px] font-bold px-2.5 py-0.5 rounded-full border border-orange-500/30">🧢</span>
-          )}
-        </div>
-        <div className="flex items-center gap-2 mt-1">
-          <span className={`inline-flex items-center text-xs font-bold ${colors.text} ${colors.light} px-2.5 py-1 rounded-md border ${colors.border}/20`}>
-            {TEAM_NAMES[agent.team] || agent.team}
-          </span>
+    <div className="mb-8" data-testid="broadcast-table">
+      <div className="bg-gradient-to-r from-[#1a1a3e] via-[#1e2250] to-[#1a1a3e] rounded-t-xl overflow-hidden border border-white/10">
+        <div className="bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 py-3 px-6 flex items-center justify-center gap-3">
+          <span className="text-3xl">🏏</span>
+          <h2 className="text-slate-900 font-black text-2xl tracking-wide uppercase">Batting Leaderboard</h2>
+          <span className="text-slate-900/60 font-bold text-lg">IPL CSAT {new Date().getFullYear()}</span>
         </div>
 
-        <div className="flex items-center gap-3 mt-2 flex-wrap">
-          <span className="inline-flex items-center text-sm font-semibold bg-emerald-500/15 text-emerald-400 px-3 py-1.5 rounded-lg border border-emerald-500/20">
-            🏏 {totalCsats} Runs
-          </span>
-          {agent.dsat > 0 && (
-            <span className="inline-flex items-center text-sm font-semibold bg-red-500/15 text-red-400 px-3 py-1.5 rounded-lg border border-red-500/20">
-              ❌ {agent.dsat} Wkts
-            </span>
-          )}
-          <span className="inline-flex items-center text-sm font-semibold bg-purple-500/15 text-purple-400 px-3 py-1.5 rounded-lg border border-purple-500/20">
-            SR: {strikeRate}
-          </span>
+        <div className="grid grid-cols-[3rem_1fr_5rem_5rem_5rem_5rem_7rem] gap-0 px-4 py-2.5 bg-slate-800/80 border-b border-white/10">
+          <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">#</div>
+          <div className="text-slate-400 font-bold text-xs uppercase tracking-wider pl-2">Player</div>
+          <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Runs</div>
+          <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Wkts</div>
+          <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">SR</div>
+          <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Net</div>
+          <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-right pr-2">Earned</div>
         </div>
-      </div>
 
-      <div className="text-right shrink-0 pl-4">
-        <div className={`font-extrabold ${isTop3 ? "text-4xl" : "text-3xl"} ${rank === 1 ? "text-amber-400" : "text-emerald-400"}`}>
-          ₹{agent.earnings?.toLocaleString()}
-        </div>
-        <div className="text-xs text-slate-400 font-medium mt-1">
-          {agent.effectiveCsat} valid runs
-        </div>
+        {agents.map((agent: any, index: number) => {
+          const rank = index + 1;
+          const totalCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
+          const totalBalls = totalCsats + (agent.dsat || 0);
+          const strikeRate = totalBalls > 0 ? ((totalCsats / totalBalls) * 100).toFixed(1) : "0.0";
+          const colors = TEAM_COLORS[agent.team] || TEAM_COLORS.SMB;
+          const isOrangeCap = orangeCapAgent?.id === agent.id;
+
+          return (
+            <div
+              key={agent.id}
+              className={`grid grid-cols-[3rem_1fr_5rem_5rem_5rem_5rem_7rem] gap-0 items-center px-4 border-b border-white/5 transition-all ${colors.rowBg} ${
+                rank === 1 ? "ring-1 ring-amber-400/40" : ""
+              }`}
+              style={{ minHeight: "3.5rem" }}
+              data-testid={`player-card-${agent.id}`}
+            >
+              <div className={`text-center font-extrabold text-xl ${
+                rank === 1 ? "text-amber-400" : rank === 2 ? "text-slate-300" : rank === 3 ? "text-orange-400" : "text-white/70"
+              }`}>
+                {rank}
+              </div>
+
+              <div className="flex items-center gap-3 py-2 pl-2 min-w-0">
+                <div className="relative shrink-0">
+                  <AgentAvatar
+                    name={agent.name}
+                    photo={agent.photo}
+                    size="sm"
+                    className={`border-2 ${colors.border}`}
+                  />
+                  {isOrangeCap && (
+                    <div className="absolute -top-1 -right-1 bg-orange-500 text-white rounded-full p-0.5">
+                      <Award className="w-2.5 h-2.5" />
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className={`font-bold text-base truncate ${rank === 1 ? "text-amber-200" : "text-white"} uppercase tracking-wide`}>
+                      {agent.name}
+                    </span>
+                    {isOrangeCap && <span className="text-orange-400 text-sm">🧢</span>}
+                  </div>
+                  <span className="text-white/40 text-[10px] font-semibold uppercase tracking-wider">
+                    {TEAM_NAMES[agent.team] || agent.team}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-center font-extrabold text-2xl text-white">
+                {totalCsats}
+              </div>
+
+              <div className="text-center font-bold text-xl text-red-300">
+                {agent.dsat || 0}
+              </div>
+
+              <div className="text-center font-bold text-lg text-white/80">
+                {strikeRate}
+              </div>
+
+              <div className={`text-center font-bold text-lg ${agent.effectiveCsat >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                {agent.effectiveCsat}
+              </div>
+
+              <div className={`text-right pr-2 font-extrabold text-2xl ${rank === 1 ? "text-amber-400" : "text-emerald-400"}`}>
+                ₹{agent.earnings?.toLocaleString()}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -742,22 +761,7 @@ export default function IPL() {
         <MatchProgress />
       </div>
 
-      <div className="mb-6">
-        <div className="flex items-center gap-2 mb-4">
-          <span className="text-xl">🏏</span>
-          <h3 className="font-bold text-lg text-white">Batting Order</h3>
-          <span className="text-slate-500 text-sm ml-auto">{leaderboard.length} players</span>
-        </div>
-      </div>
-
-      {leaderboard.map((agent: any, index: number) => (
-        <PlayerCard
-          key={`${keyPrefix}-${agent.id}`}
-          agent={agent}
-          rank={index + 1}
-          isOrangeCap={orangeCapAgent?.id === agent.id}
-        />
-      ))}
+      <BroadcastTable agents={leaderboard} orangeCapAgent={orangeCapAgent} />
 
       <div className="h-16" />
     </>
