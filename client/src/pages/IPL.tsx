@@ -76,6 +76,18 @@ function AgentAvatar({ name, photo, size = "md", className = "" }: { name: strin
   );
 }
 
+interface RecentCsat {
+  id: number;
+  agentId: number;
+  agentName: string;
+  agentPhoto: string | null;
+  agentTeam: string;
+  type: string;
+  value: number | null;
+  comment: string | null;
+  date: string;
+}
+
 function FireworksOverlay({ show }: { show: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>();
@@ -186,6 +198,129 @@ function FireworksOverlay({ show }: { show: boolean }) {
       className="fixed inset-0 z-50 pointer-events-none"
       style={{ mixBlendMode: "screen" }}
     />
+  );
+}
+
+function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: number; total: number }) {
+  const colors = TEAM_COLORS[csat.agentTeam] || TEAM_COLORS.SMB;
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center pointer-events-none" data-testid={`celebration-card-${csat.id}`}>
+      <div className="bg-black/60 absolute inset-0" />
+      <div className="relative z-10 animate-in fade-in zoom-in duration-500">
+        <div className="text-center mb-4">
+          <span className="text-amber-400 text-lg font-bold animate-bounce inline-block">🏏 BOUNDARY! NEW CSAT! 🏏</span>
+        </div>
+
+        <div className={`bg-gradient-to-br ${colors.gradient} rounded-3xl p-8 border-2 ${colors.border}/50 shadow-2xl max-w-md mx-auto relative overflow-hidden`}>
+          <div className="absolute -right-8 -top-8 opacity-[0.06] text-[150px]">🏏</div>
+          <div className="absolute -left-4 -bottom-4 opacity-[0.04] text-[100px] rotate-12">🏆</div>
+
+          <div className="relative z-10">
+            <div className="flex items-center gap-4 mb-5">
+              <AgentAvatar
+                name={csat.agentName}
+                photo={csat.agentPhoto}
+                size="xl"
+                className={`border-4 ${colors.border} shadow-xl`}
+              />
+              <div>
+                <h2 className="text-white font-extrabold text-2xl leading-tight">{csat.agentName}</h2>
+                <div className="flex items-center gap-2 mt-1">
+                  <span className={`inline-flex items-center text-xs font-bold ${colors.text} ${colors.light} px-3 py-1 rounded-full border ${colors.border}/30`}>
+                    {TEAM_NAMES[csat.agentTeam] || csat.agentTeam}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-4 mb-4 border border-white/10">
+              <div className="flex items-center justify-between">
+                <div className="text-center flex-1">
+                  <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Type</p>
+                  <p className="text-white font-bold text-sm">{csat.type === "email" ? "📧 Email CSAT" : "📋 Survey CSAT"}</p>
+                </div>
+                {csat.value !== null && (
+                  <div className="text-center flex-1">
+                    <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Score</p>
+                    <p className="text-emerald-400 font-extrabold text-2xl">{csat.value}/10</p>
+                  </div>
+                )}
+                <div className="text-center flex-1">
+                  <p className="text-white/50 text-[10px] font-semibold uppercase tracking-wider mb-1">Reward</p>
+                  <p className="text-amber-400 font-extrabold text-lg">+₹100</p>
+                </div>
+              </div>
+            </div>
+
+            {csat.comment && (
+              <div className="bg-white/5 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+                <p className="text-white/40 text-[10px] font-semibold uppercase tracking-wider mb-2">💬 Customer Says</p>
+                <p className="text-white/90 text-sm italic leading-relaxed">"{csat.comment}"</p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {total > 1 && (
+          <div className="text-center mt-4">
+            <span className="text-white/60 text-xs font-medium">{index + 1} of {total} new CSATs</span>
+            <div className="flex items-center justify-center gap-1.5 mt-2">
+              {Array.from({ length: total }).map((_, i) => (
+                <div key={i} className={`w-2 h-2 rounded-full transition-all ${i === index ? "bg-amber-400 scale-125" : "bg-white/20"}`} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CelebrationOverlay({ csats, batchId, onComplete }: { csats: RecentCsat[]; batchId: number; onComplete: () => void }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => {
+    setCurrentIndex(0);
+  }, [batchId]);
+
+  useEffect(() => {
+    if (csats.length === 0) {
+      onComplete();
+      return;
+    }
+
+    if (currentIndex >= csats.length) {
+      onComplete();
+      return;
+    }
+
+    const duration = 4000;
+    const timer = setTimeout(() => {
+      if (currentIndex < csats.length - 1) {
+        setCurrentIndex(prev => prev + 1);
+      } else {
+        onComplete();
+      }
+    }, duration);
+
+    return () => clearTimeout(timer);
+  }, [currentIndex, csats.length, onComplete, batchId]);
+
+  if (csats.length === 0 || currentIndex >= csats.length) return null;
+
+  const current = csats[currentIndex];
+
+  return (
+    <>
+      <FireworksOverlay show={true} key={`fireworks-${batchId}-${currentIndex}`} />
+      <CelebrationCard
+        csat={current}
+        index={currentIndex}
+        total={csats.length}
+        key={`card-${current.id}`}
+      />
+    </>
   );
 }
 
@@ -423,7 +558,12 @@ export default function IPL() {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [showFireworks, setShowFireworks] = useState(false);
+  const [celebrationCsats, setCelebrationCsats] = useState<RecentCsat[]>([]);
+  const [isCelebrating, setIsCelebrating] = useState(false);
+  const [celebrationBatchId, setCelebrationBatchId] = useState(0);
   const prevTotalRef = useRef<number | null>(null);
+  const seenScoreIdsRef = useRef<Set<number>>(new Set());
+  const initializedRef = useRef(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const animationRef = useRef<number | null>(null);
   const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -445,13 +585,51 @@ export default function IPL() {
   }, [leaderboard]);
 
   useEffect(() => {
+    if (!initializedRef.current) {
+      initializedRef.current = true;
+      fetch("/api/recent-csats?since=120000")
+        .then(res => res.json())
+        .then((csats: RecentCsat[]) => {
+          csats.forEach((c: RecentCsat) => seenScoreIdsRef.current.add(c.id));
+        })
+        .catch(() => {});
+      prevTotalRef.current = currentTotal;
+      return;
+    }
+
     if (prevTotalRef.current !== null && currentTotal > prevTotalRef.current) {
-      setShowFireworks(true);
-      if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
-      fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
+      fetch("/api/recent-csats?since=90000")
+        .then(res => res.json())
+        .then((csats: RecentCsat[]) => {
+          const newCsats = csats.filter(c => !seenScoreIdsRef.current.has(c.id));
+          if (newCsats.length > 0) {
+            newCsats.forEach(c => seenScoreIdsRef.current.add(c.id));
+            if (isCelebrating) {
+              setCelebrationCsats(prev => [...prev, ...newCsats]);
+            } else {
+              setCelebrationCsats(newCsats);
+              setCelebrationBatchId(prev => prev + 1);
+              setIsCelebrating(true);
+            }
+          } else {
+            setShowFireworks(true);
+            if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
+            fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
+          }
+        })
+        .catch(() => {
+          setShowFireworks(true);
+          if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
+          fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
+        });
     }
     prevTotalRef.current = currentTotal;
   }, [currentTotal]);
+
+  const handleCelebrationComplete = useCallback(() => {
+    setIsCelebrating(false);
+    setCelebrationCsats([]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -593,6 +771,9 @@ export default function IPL() {
       style={{ cursor: showControls ? "default" : "none" }}
     >
       <FireworksOverlay show={showFireworks} />
+      {isCelebrating && celebrationCsats.length > 0 && (
+        <CelebrationOverlay csats={celebrationCsats} batchId={celebrationBatchId} onComplete={handleCelebrationComplete} />
+      )}
 
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl" />

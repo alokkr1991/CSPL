@@ -265,6 +265,7 @@ export async function registerRoutes(
         count: z.number().optional().default(1),
         date: z.string().optional(),
         caseNumber: z.string().optional(),
+        comment: z.string().optional(),
       })).parse(req.body);
 
       let processedCount = 0;
@@ -296,6 +297,7 @@ export async function registerRoutes(
           count: row.count,
           date: row.date ? new Date(row.date) : new Date(),
           caseNumber: row.caseNumber ?? undefined,
+          comment: row.comment ?? undefined,
         });
 
         processedCount++;
@@ -306,6 +308,27 @@ export async function registerRoutes(
       });
     } catch (error: any) {
       res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/recent-csats", async (req, res) => {
+    try {
+      const sinceMs = parseInt(req.query.since as string) || 60000;
+      const results = await storage.getRecentCsats(sinceMs);
+      const mapped = results.map(r => ({
+        id: r.score.id,
+        agentId: r.agent.id,
+        agentName: r.agent.name,
+        agentPhoto: r.agent.photo,
+        agentTeam: r.agent.team,
+        type: r.score.type,
+        value: r.score.value,
+        comment: r.score.comment,
+        date: r.score.date,
+      }));
+      res.json(mapped);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
     }
   });
 

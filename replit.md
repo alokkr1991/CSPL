@@ -14,11 +14,11 @@ A full-stack CSAT (Customer Satisfaction) leaderboard and management dashboard f
 - `/leaderboard` — Read-only mobile-friendly leaderboard for reps (auto-refreshes every 30s)
 - `/display` — TV display mode with auto-scroll for office monitors
 - `/viewer` — Password-protected read-only dashboard for stakeholders
-- `/ipl` — IPL cricket-themed leaderboard (April campaign): teams as IPL franchises, CSATs as runs, DSATs as wickets, Orange Cap award, match progress as overs, fireworks celebration on new CSATs
+- `/ipl` — IPL cricket-themed leaderboard (April campaign): teams as IPL franchises, CSATs as runs, DSATs as wickets, Orange Cap award, match progress as overs, fireworks + player celebration cards on new CSATs
 
 ## Data Model
 - `agents` table: id, name, photo, team (PHLY, SMB, ETS)
-- `scores` table: id, agentId, type (survey/email/escalation), value (0-10 or null), count, date
+- `scores` table: id, agentId, type (survey/email/escalation), value (0-10 or null), count, date, caseNumber, comment
 
 ## Business Rules
 - CSAT score 9-10 = valid CSAT (₹100 reward)
@@ -43,6 +43,7 @@ A full-stack CSAT (Customer Satisfaction) leaderboard and management dashboard f
 - `POST /api/scores/bulk` — Add multiple scores
 - `POST /api/upload` — Bulk upload from CSV parse results
 - `GET /api/leaderboard` — Pre-calculated leaderboard (used by read-only view)
+- `GET /api/recent-csats?since=60000` — Recent CSAT scores with agent info and customer comments (used by IPL celebration cards)
 
 ## PWA
 - Configured with manifest.json for "Add to Home Screen" on mobile

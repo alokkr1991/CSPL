@@ -1,4 +1,4 @@
-import { eq, ilike } from "drizzle-orm";
+import { eq, ilike, gte, and, or } from "drizzle-orm";
 import { db } from "./db";
 import { agents, scores, type InsertAgent, type Agent, type InsertScore, type Score } from "@shared/schema";
 
@@ -20,6 +20,7 @@ export interface IStorage {
   deleteScoresByAgent(agentId: number): Promise<void>;
   deleteScore(id: number): Promise<void>;
   getScoreByCaseNumber(caseNumber: string): Promise<Score | undefined>;
+  getRecentCsats(sinceMs: number): Promise<{ score: Score; agent: Agent }[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -85,6 +86,40 @@ export class DatabaseStorage implements IStorage {
   async getScoreByCaseNumber(caseNumber: string): Promise<Score | undefined> {
     const [score] = await db.select().from(scores).where(eq(scores.caseNumber, caseNumber));
     return score;
+  }
+
+  async getRecentCsats(sinceMs: number): Promise<{ score: Score; agent: Agent }[]> {
+    const since = new Date(Date.now() - sinceMs);
+    const recentScores = await db.select().from(scores).where(
+      and(
+        gte(scores.date, since),
+        or(
+          eq(scores.type, "survey"),
+          eq(scores.type, "email")
+        )
+      )
+    );
+
+    const csatScores = recentScores.filter(s =>
+      (s.value !== null && s.value !== undefined && s.value >= 9) ||
+      (s.type === "email" && s.value === null)
+    );
+
+    const allAgents = await db.select().from(agents);
+    const agentMap = new Map(allAgents.map(a => [a.id, a]));
+
+    return csatScores
+      .sort((a, b) => {
+        const dateA = new Date(a.date).getTime();
+        const dateB = new Date(b.date).getTime();
+        return dateA !== dateB ? dateA - dateB : a.id - b.id;
+      })
+      .map(s => {
+        const agent = agentMap.get(s.agentId);
+        if (!agent) return null;
+        return { score: s, agent };
+      })
+      .filter((x): x is { score: Score; agent: Agent } => x !== null);
   }
 }
 

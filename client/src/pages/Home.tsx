@@ -314,6 +314,7 @@ export default function Home() {
             const score = parseFloat(scoreStr);
             const dateStr = row['Date'] || row['Created Date'] || row['Timestamp'] || new Date().toISOString();
             const caseNumber = row['Case Number'] || row['CaseNumber'] || row['Case #'] || row['Case Id'] || undefined;
+            const comment = row['Comment'] || row['Comments'] || row['Customer Comment'] || row['Feedback'] || row['Survey Comment'] || undefined;
             
             const normName = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
             const existingAgent = agents.find((a: any) => normName(a.name) === normName(name));
@@ -330,6 +331,7 @@ export default function Home() {
               count: 1,
               date: new Date(dateStr).toISOString(),
               caseNumber: caseNumber || undefined,
+              comment: comment || undefined,
             });
           });
 
