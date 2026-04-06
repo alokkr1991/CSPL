@@ -259,10 +259,21 @@ export function useCelebrationTrigger(leaderboard: any[]) {
   const celebratedIdsRef = useRef<Set<number>>(new Set());
   const lastTriggerTimestampRef = useRef<number>(0);
   const isCelebratingRef = useRef(false);
-  const lastOrangeCapAgentIdRef = useRef<number | null>(null);
+  const seededRef = useRef(false);
   const triggerPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => { isCelebratingRef.current = isCelebrating; }, [isCelebrating]);
+
+  useEffect(() => {
+    if (seededRef.current) return;
+    seededRef.current = true;
+    fetch("/api/recent-csats?since=900000")
+      .then(r => r.ok ? r.json() : [])
+      .then((csats: RecentCsat[]) => {
+        csats.forEach(c => celebratedIdsRef.current.add(c.id));
+      })
+      .catch(() => {});
+  }, []);
 
   const buildOrangeCapCsat = useCallback((): RecentCsat | null => {
     if (leaderboard.length === 0) return null;
@@ -286,12 +297,23 @@ export function useCelebrationTrigger(leaderboard: any[]) {
     setIsCelebrating(true);
   }, []);
 
+  const showOrangeCap = useCallback(() => {
+    const orangeCap = buildOrangeCapCsat();
+    if (orangeCap) {
+      setCelebrationCsats([orangeCap]);
+      setCelebrationBatchId(prev => prev + 1);
+      setIsCelebrating(true);
+    }
+  }, [buildOrangeCapCsat]);
+
   const handleCelebrationComplete = useCallback(() => {
     setIsCelebrating(false);
     setCelebrationCsats([]);
   }, []);
 
-  const celebrateFromTrigger = useCallback(async () => {
+  const handleManualCelebrate = useCallback(async () => {
+    await fetch("/api/celebrate", { method: "POST" });
+    lastTriggerTimestampRef.current = Date.now();
     const csatRes = await fetch("/api/recent-csats?since=900000");
     if (!csatRes.ok) return;
     const csats: RecentCsat[] = await csatRes.json();
@@ -299,21 +321,9 @@ export function useCelebrationTrigger(leaderboard: any[]) {
     if (uncelebrated.length > 0) {
       triggerCelebration(uncelebrated);
     } else {
-      const orangeCap = buildOrangeCapCsat();
-      if (orangeCap && lastOrangeCapAgentIdRef.current !== orangeCap.agentId) {
-        lastOrangeCapAgentIdRef.current = orangeCap.agentId;
-        setCelebrationCsats([orangeCap]);
-        setCelebrationBatchId(prev => prev + 1);
-        setIsCelebrating(true);
-      }
+      showOrangeCap();
     }
-  }, [triggerCelebration, buildOrangeCapCsat]);
-
-  const handleManualCelebrate = useCallback(async () => {
-    await fetch("/api/celebrate", { method: "POST" });
-    lastTriggerTimestampRef.current = Date.now();
-    await celebrateFromTrigger();
-  }, [celebrateFromTrigger]);
+  }, [triggerCelebration, showOrangeCap]);
 
   const pollForCelebrationTrigger = useCallback(async () => {
     try {
@@ -323,10 +333,18 @@ export function useCelebrationTrigger(leaderboard: any[]) {
       if (data.triggered && data.timestamp > lastTriggerTimestampRef.current) {
         if (isCelebratingRef.current) return;
         lastTriggerTimestampRef.current = data.timestamp;
-        await celebrateFromTrigger();
+        const csatRes = await fetch("/api/recent-csats?since=900000");
+        if (!csatRes.ok) return;
+        const csats: RecentCsat[] = await csatRes.json();
+        const uncelebrated = csats.filter(c => !celebratedIdsRef.current.has(c.id));
+        if (uncelebrated.length > 0) {
+          triggerCelebration(uncelebrated);
+        } else {
+          showOrangeCap();
+        }
       }
     } catch {}
-  }, [celebrateFromTrigger]);
+  }, [triggerCelebration, showOrangeCap]);
 
   useEffect(() => {
     triggerPollRef.current = setInterval(pollForCelebrationTrigger, 2000);
