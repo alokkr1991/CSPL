@@ -304,33 +304,40 @@ export default function Home() {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    Papa.parse(file, {
-      header: true,
-      skipEmptyLines: true,
-      complete: async (results) => {
-        try {
-          const rows: any[] = [];
+    const parseCSVText = (text: string) => {
+      Papa.parse(text, {
+        header: true,
+        skipEmptyLines: 'greedy',
+        transformHeader: (h: string) => h.replace(/[\r\n]+/g, '').trim(),
+        complete: async (results) => {
+          try {
+            const rows: any[] = [];
 
-          results.data.forEach((row: any) => {
-            const getField = (keys: string[], fuzzyMatch?: string) => {
+            results.data.forEach((row: any) => {
+              const cleanRow: any = {};
               for (const key of Object.keys(row)) {
-                const k = key.trim().toLowerCase();
-                if (keys.some(target => k === target.toLowerCase())) {
-                  const val = typeof row[key] === 'string' ? row[key].trim() : row[key];
-                  return val || undefined;
-                }
+                cleanRow[key] = typeof row[key] === 'string' ? row[key].replace(/[\r\n]+/g, ' ').trim() : row[key];
               }
-              if (fuzzyMatch) {
-                for (const key of Object.keys(row)) {
+
+              const getField = (keys: string[], fuzzyMatch?: string) => {
+                for (const key of Object.keys(cleanRow)) {
                   const k = key.trim().toLowerCase();
-                  if (k.includes(fuzzyMatch.toLowerCase())) {
-                    const val = typeof row[key] === 'string' ? row[key].trim() : row[key];
+                  if (keys.some(target => k === target.toLowerCase())) {
+                    const val = typeof cleanRow[key] === 'string' ? cleanRow[key].trim() : cleanRow[key];
                     return val || undefined;
                   }
                 }
-              }
-              return undefined;
-            };
+                if (fuzzyMatch) {
+                  for (const key of Object.keys(cleanRow)) {
+                    const k = key.trim().toLowerCase();
+                    if (k.includes(fuzzyMatch.toLowerCase())) {
+                      const val = typeof cleanRow[key] === 'string' ? cleanRow[key].trim() : cleanRow[key];
+                      return val || undefined;
+                    }
+                  }
+                }
+                return undefined;
+              };
             const name = getField(['Agent Name', 'Name', 'Agent', 'Case Owner: Full Name']);
             const scoreStr = getField(['Survey Response', 'Response', 'Score', 'CSAT Score', 'Rating']);
             const score = parseFloat(scoreStr);
@@ -363,18 +370,34 @@ export default function Home() {
             title: "Report Uploaded Successfully",
             description: `Processed ${rows.length} records.`,
           });
-        } catch (error) {
-          toast({
-            title: "Error parsing file",
-            description: "Please check if the CSV format matches the template.",
-            variant: "destructive"
-          });
+          } catch (error) {
+            toast({
+              title: "Error parsing file",
+              description: "Please check if the CSV format matches the template.",
+              variant: "destructive"
+            });
+          }
+        },
+        error: (error: any) => {
+          toast({ title: "Upload Failed", description: error.message, variant: "destructive" });
         }
-      },
-      error: (error) => {
-        toast({ title: "Upload Failed", description: error.message, variant: "destructive" });
+      });
+    };
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const buffer = e.target?.result as ArrayBuffer;
+      if (!buffer) return;
+      let text = new TextDecoder('utf-8').decode(buffer);
+      if (text.includes('\ufffd')) {
+        text = new TextDecoder('iso-8859-1').decode(buffer);
       }
-    });
+      parseCSVText(text);
+    };
+    reader.onerror = () => {
+      toast({ title: "Upload Failed", description: "Could not read the file.", variant: "destructive" });
+    };
+    reader.readAsArrayBuffer(file);
   };
 
   const downloadTemplate = () => {
