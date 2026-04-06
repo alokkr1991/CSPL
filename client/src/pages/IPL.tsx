@@ -1,0 +1,678 @@
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { Award, Play, Square, Maximize, Minimize } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+
+const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gradient: string; light: string; accent: string }> = {
+  SMB: {
+    bg: "bg-blue-600",
+    border: "border-blue-500",
+    text: "text-blue-400",
+    gradient: "from-blue-900 via-blue-800 to-blue-700",
+    light: "bg-blue-500/15",
+    accent: "#3b82f6",
+  },
+  ETS: {
+    bg: "bg-red-600",
+    border: "border-red-500",
+    text: "text-red-400",
+    gradient: "from-red-900 via-red-800 to-red-700",
+    light: "bg-red-500/15",
+    accent: "#ef4444",
+  },
+  PHLY: {
+    bg: "bg-yellow-500",
+    border: "border-yellow-400",
+    text: "text-yellow-400",
+    gradient: "from-yellow-900 via-yellow-800 to-yellow-700",
+    light: "bg-yellow-500/15",
+    accent: "#eab308",
+  },
+  Training: {
+    bg: "bg-emerald-600",
+    border: "border-emerald-500",
+    text: "text-emerald-400",
+    gradient: "from-emerald-900 via-emerald-800 to-emerald-700",
+    light: "bg-emerald-500/15",
+    accent: "#10b981",
+  },
+};
+
+const TEAM_NAMES: Record<string, string> = {
+  SMB: "SMB Super Kings",
+  ETS: "ETS Royal Challengers",
+  PHLY: "PHLY Knight Riders",
+  Training: "Training Titans",
+};
+
+const AVATAR_COLORS = [
+  "bg-indigo-500", "bg-emerald-500", "bg-amber-500", "bg-rose-500",
+  "bg-cyan-500", "bg-violet-500", "bg-pink-500", "bg-teal-500",
+  "bg-orange-500", "bg-blue-500", "bg-lime-600", "bg-fuchsia-500",
+];
+
+function getInitials(name: string) {
+  return name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+}
+
+function getAvatarColor(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+}
+
+function AgentAvatar({ name, photo, size = "md", className = "" }: { name: string; photo?: string | null; size?: "sm" | "md" | "lg" | "xl"; className?: string }) {
+  const [imgError, setImgError] = useState(false);
+  const sizeClasses = size === "sm" ? "w-10 h-10 text-sm" : size === "md" ? "w-14 h-14 text-lg" : size === "lg" ? "w-20 h-20 text-2xl" : "w-24 h-24 text-3xl";
+  const hasValidPhoto = photo && !photo.includes("pravatar.cc") && !imgError;
+
+  if (hasValidPhoto) {
+    return <img src={photo} alt={name} className={`${sizeClasses} rounded-full object-cover ${className}`} onError={() => setImgError(true)} />;
+  }
+
+  return (
+    <div className={`${sizeClasses} ${getAvatarColor(name)} rounded-full flex items-center justify-center text-white font-bold ${className}`}>
+      {getInitials(name)}
+    </div>
+  );
+}
+
+interface Firework {
+  id: number;
+  x: number;
+  y: number;
+  particles: { angle: number; speed: number; color: string; size: number }[];
+}
+
+function FireworksOverlay({ show }: { show: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const animRef = useRef<number>();
+
+  useEffect(() => {
+    if (!show || !canvasRef.current) return;
+
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const colors = ["#ff0000", "#ff6600", "#ffcc00", "#00ff00", "#00ccff", "#ff00ff", "#ffffff", "#ff3366", "#66ff33", "#3366ff"];
+
+    interface Particle {
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      color: string;
+      alpha: number;
+      size: number;
+      decay: number;
+      gravity: number;
+    }
+
+    let particles: Particle[] = [];
+    let startTime = Date.now();
+
+    function createBurst(cx: number, cy: number) {
+      const count = 60 + Math.floor(Math.random() * 40);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+        const speed = 2 + Math.random() * 6;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          size: 2 + Math.random() * 3,
+          decay: 0.012 + Math.random() * 0.008,
+          gravity: 0.04,
+        });
+      }
+    }
+
+    const burstCount = 8;
+    for (let i = 0; i < burstCount; i++) {
+      setTimeout(() => {
+        createBurst(
+          100 + Math.random() * (canvas.width - 200),
+          80 + Math.random() * (canvas.height * 0.5)
+        );
+      }, i * 300);
+    }
+
+    function animate() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      particles = particles.filter(p => p.alpha > 0.01);
+
+      for (const p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.99;
+        p.alpha -= p.decay;
+
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = Math.max(0, p.alpha * 0.3);
+        ctx.beginPath();
+        ctx.arc(p.x - p.vx * 2, p.y - p.vy * 2, p.size * 0.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+
+      if (Date.now() - startTime < 4000 || particles.length > 0) {
+        animRef.current = requestAnimationFrame(animate);
+      }
+    }
+
+    animRef.current = requestAnimationFrame(animate);
+
+    return () => {
+      if (animRef.current) cancelAnimationFrame(animRef.current);
+    };
+  }, [show]);
+
+  if (!show) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 z-50 pointer-events-none"
+      style={{ mixBlendMode: "screen" }}
+    />
+  );
+}
+
+function MatchProgress() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const currentDay = now.getDate();
+  const progress = Math.min(currentDay / daysInMonth, 1);
+  const totalOvers = 20;
+  const currentOver = Math.floor(progress * totalOvers * 10) / 10;
+
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  return (
+    <div className="bg-white/5 border border-white/10 rounded-2xl p-5 backdrop-blur" data-testid="match-progress">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <span className="text-white/60 text-xs font-semibold uppercase tracking-wider">Match Progress</span>
+          <span className="bg-green-500/20 text-green-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-green-500/30 flex items-center gap-1">
+            <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" /> LIVE
+          </span>
+        </div>
+        <span className="text-white font-bold text-lg">{currentOver} / {totalOvers} Overs</span>
+      </div>
+      <div className="relative h-4 bg-white/10 rounded-full overflow-hidden">
+        <div
+          className="absolute inset-y-0 left-0 bg-gradient-to-r from-green-500 via-emerald-400 to-green-300 rounded-full transition-all duration-1000"
+          style={{ width: `${progress * 100}%` }}
+        >
+          <div className="absolute inset-0 bg-[length:20px_20px] opacity-30" style={{
+            backgroundImage: "repeating-linear-gradient(90deg, transparent, transparent 8px, rgba(255,255,255,0.3) 8px, rgba(255,255,255,0.3) 10px)"
+          }} />
+        </div>
+        {Array.from({ length: totalOvers - 1 }).map((_, i) => (
+          <div
+            key={i}
+            className="absolute top-0 bottom-0 w-px bg-white/10"
+            style={{ left: `${((i + 1) / totalOvers) * 100}%` }}
+          />
+        ))}
+      </div>
+      <div className="flex justify-between mt-2 text-[10px] text-slate-500">
+        <span>{monthNames[month]} 1</span>
+        <span>Day {currentDay} of {daysInMonth}</span>
+        <span>{monthNames[month]} {daysInMonth}</span>
+      </div>
+    </div>
+  );
+}
+
+interface TeamScore {
+  name: string;
+  code: string;
+  runs: number;
+  wickets: number;
+  players: any[];
+  runRate: string;
+}
+
+function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
+  const sorted = [...teams].sort((a, b) => b.runs - a.runs);
+
+  return (
+    <div className="mb-8" data-testid="cricket-scoreboard">
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-500/30 rounded-full px-5 py-2 mb-3">
+          <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">IPL CSAT Premier League 2026</span>
+        </div>
+        <p className="text-slate-400 text-xs">The entire month is one match — CSATs are Runs, DSATs are Wickets</p>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {sorted.map((team, idx) => {
+          const colors = TEAM_COLORS[team.code] || TEAM_COLORS.SMB;
+          return (
+            <div
+              key={team.code}
+              className={`relative bg-gradient-to-br ${colors.gradient} rounded-2xl p-5 border ${colors.border}/30 overflow-hidden transition-all hover:scale-[1.02]`}
+              data-testid={`team-score-${team.code}`}
+            >
+              {idx === 0 && (
+                <div className="absolute top-2 right-2 bg-amber-400 text-slate-900 rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider flex items-center gap-1">
+                  <span>1st</span>
+                </div>
+              )}
+              <div className="absolute -right-6 -bottom-6 opacity-[0.06] text-8xl">🏏</div>
+              <div className="relative z-10">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className={`w-8 h-8 ${colors.bg} rounded-lg flex items-center justify-center text-white font-bold text-xs`}>
+                    {team.code.slice(0, 2)}
+                  </div>
+                  <div>
+                    <p className="text-white font-bold text-sm leading-tight">{TEAM_NAMES[team.code] || team.code}</p>
+                    <p className="text-white/40 text-[10px]">{team.players.length} players</p>
+                  </div>
+                </div>
+                <div className="mt-3">
+                  <div className="text-white font-extrabold text-4xl tracking-tight">
+                    {team.runs}<span className="text-white/40 text-2xl">/{team.wickets}</span>
+                  </div>
+                  <p className="text-white/50 text-xs mt-1">RR: {team.runRate}</p>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function OrangeCapBanner({ agent, teamCode }: { agent: any; teamCode: string }) {
+  if (!agent) return null;
+  const totalCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
+
+  return (
+    <div className="bg-gradient-to-r from-orange-600/20 via-orange-500/10 to-amber-600/20 border border-orange-500/30 rounded-2xl p-5 mb-8 relative overflow-hidden" data-testid="orange-cap-banner">
+      <div className="absolute -right-4 -top-4 opacity-[0.06] text-[120px]">🧢</div>
+      <div className="flex items-center gap-4 relative z-10">
+        <div className="relative">
+          <AgentAvatar name={agent.name} photo={agent.photo} size="lg" className="border-3 border-orange-400 shadow-lg shadow-orange-400/30" />
+          <div className="absolute -top-2 -right-2 bg-orange-500 text-white rounded-full p-1.5 shadow-lg">
+            <Award className="w-4 h-4" />
+          </div>
+        </div>
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="bg-orange-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">Orange Cap</span>
+            <span className="text-orange-300/60 text-xs">{TEAM_NAMES[teamCode] || teamCode}</span>
+          </div>
+          <h3 className="text-white font-bold text-2xl">{agent.name}</h3>
+          <div className="flex items-center gap-3 mt-1">
+            <span className="text-orange-300 text-sm font-semibold">{totalCsats} Runs (CSATs)</span>
+            <span className="text-white/30">|</span>
+            <span className="text-emerald-400 text-sm font-semibold">₹{agent.earnings?.toLocaleString()}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PlayerCard({ agent, rank, isOrangeCap }: { agent: any; rank: number; isOrangeCap: boolean }) {
+  const totalCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
+  const totalBalls = totalCsats + (agent.dsat || 0);
+  const strikeRate = totalBalls > 0 ? ((totalCsats / totalBalls) * 100).toFixed(1) : "0.0";
+  const colors = TEAM_COLORS[agent.team] || TEAM_COLORS.SMB;
+  const isTop3 = rank <= 3;
+
+  return (
+    <div
+      className={`mb-3 rounded-2xl p-4 flex items-center gap-4 transition-all ${
+        rank === 1
+          ? "bg-gradient-to-r from-amber-500/15 to-amber-400/5 border border-amber-500/30 shadow-lg shadow-amber-500/10"
+          : rank === 2
+          ? "bg-gradient-to-r from-slate-400/10 to-slate-300/5 border border-slate-400/20"
+          : rank === 3
+          ? "bg-gradient-to-r from-orange-500/10 to-orange-400/5 border border-orange-500/20"
+          : "bg-white/5 border border-white/10"
+      }`}
+      data-testid={`player-card-${agent.id}`}
+    >
+      <div className={`w-10 text-center font-bold text-xl ${
+        rank === 1 ? "text-amber-400" : rank === 2 ? "text-slate-300" : rank === 3 ? "text-orange-400" : "text-slate-500"
+      }`}>
+        {rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`}
+      </div>
+
+      <div className="relative">
+        <AgentAvatar
+          name={agent.name}
+          photo={agent.photo}
+          size={isTop3 ? "lg" : "md"}
+          className={`border-2 ${rank === 1 ? "border-amber-400 shadow-lg shadow-amber-400/30" : rank === 2 ? "border-slate-300" : rank === 3 ? "border-orange-400" : "border-white/20"}`}
+        />
+        {isOrangeCap && (
+          <div className="absolute -top-2 -right-2 bg-orange-500 text-white rounded-full p-1 shadow-lg">
+            <Award className="w-3.5 h-3.5" />
+          </div>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2">
+          <h3 className={`font-bold truncate ${isTop3 ? "text-lg" : "text-base"} ${rank === 1 ? "text-amber-200" : "text-white"}`}>
+            {agent.name}
+          </h3>
+          {isOrangeCap && (
+            <span className="bg-orange-500/20 text-orange-400 text-[9px] font-bold px-2 py-0.5 rounded-full border border-orange-500/30">🧢</span>
+          )}
+        </div>
+        <div className="flex items-center gap-2 mt-0.5">
+          <span className={`inline-flex items-center text-[10px] font-bold ${colors.text} ${colors.light} px-2 py-0.5 rounded-md border ${colors.border}/20`}>
+            {TEAM_NAMES[agent.team] || agent.team}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-3 mt-2 flex-wrap">
+          <span className="inline-flex items-center text-xs font-semibold bg-emerald-500/15 text-emerald-400 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+            🏏 {totalCsats} Runs
+          </span>
+          {agent.dsat > 0 && (
+            <span className="inline-flex items-center text-xs font-semibold bg-red-500/15 text-red-400 px-2.5 py-1 rounded-lg border border-red-500/20">
+              ❌ {agent.dsat} Wkts
+            </span>
+          )}
+          <span className="inline-flex items-center text-xs font-semibold bg-purple-500/15 text-purple-400 px-2.5 py-1 rounded-lg border border-purple-500/20">
+            SR: {strikeRate}
+          </span>
+        </div>
+      </div>
+
+      <div className="text-right shrink-0">
+        <div className={`font-bold ${isTop3 ? "text-2xl" : "text-xl"} ${rank === 1 ? "text-amber-400" : "text-emerald-400"}`}>
+          ₹{agent.earnings?.toLocaleString()}
+        </div>
+        <div className="text-[10px] text-slate-400 font-medium mt-1">
+          {agent.effectiveCsat} valid runs
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function IPL() {
+  const [isScrolling, setIsScrolling] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showControls, setShowControls] = useState(true);
+  const [showFireworks, setShowFireworks] = useState(false);
+  const prevTotalRef = useRef<number | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const animationRef = useRef<number>();
+  const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const fireworksTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const scrollSpeed = 0.8;
+
+  const { data: leaderboard = [] } = useQuery({
+    queryKey: ["/api/leaderboard"],
+    queryFn: async () => {
+      const res = await fetch("/api/leaderboard");
+      if (!res.ok) throw new Error("Failed to fetch leaderboard");
+      return res.json();
+    },
+    refetchInterval: 30000,
+  });
+
+  const currentTotal = useMemo(() => {
+    return leaderboard.reduce((sum: number, a: any) => sum + (a.csatSurvey || 0) + (a.csatEmail || 0), 0);
+  }, [leaderboard]);
+
+  useEffect(() => {
+    if (prevTotalRef.current !== null && currentTotal > prevTotalRef.current) {
+      setShowFireworks(true);
+      if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
+      fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
+    }
+    prevTotalRef.current = currentTotal;
+  }, [currentTotal]);
+
+  useEffect(() => {
+    return () => {
+      if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
+    };
+  }, []);
+
+  const teamScores: TeamScore[] = useMemo(() => {
+    const teamMap: Record<string, { runs: number; wickets: number; players: any[] }> = {};
+    const teamOrder = ["SMB", "ETS", "PHLY", "Training"];
+    teamOrder.forEach(t => { teamMap[t] = { runs: 0, wickets: 0, players: [] }; });
+
+    leaderboard.forEach((agent: any) => {
+      const team = agent.team || "Unassigned";
+      if (!teamMap[team]) teamMap[team] = { runs: 0, wickets: 0, players: [] };
+      const csats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
+      teamMap[team].runs += csats;
+      teamMap[team].wickets += agent.dsat || 0;
+      teamMap[team].players.push(agent);
+    });
+
+    const now = new Date();
+    const currentDay = now.getDate();
+
+    return Object.entries(teamMap).map(([code, data]) => ({
+      name: TEAM_NAMES[code] || code,
+      code,
+      runs: data.runs,
+      wickets: data.wickets,
+      players: data.players,
+      runRate: currentDay > 0 ? (data.runs / currentDay).toFixed(2) : "0.00",
+    }));
+  }, [leaderboard]);
+
+  const orangeCapAgent = useMemo(() => {
+    if (leaderboard.length === 0) return null;
+    return leaderboard.reduce((top: any, agent: any) => {
+      const agentCsats = (agent.csatSurvey || 0) + (agent.csatEmail || 0);
+      const topCsats = (top.csatSurvey || 0) + (top.csatEmail || 0);
+      return agentCsats > topCsats ? agent : top;
+    }, leaderboard[0]);
+  }, [leaderboard]);
+
+  const handleMouseMove = useCallback(() => {
+    setShowControls(true);
+    if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current);
+    controlsTimeoutRef.current = setTimeout(() => {
+      if (isScrolling) setShowControls(false);
+    }, 3000);
+  }, [isScrolling]);
+
+  useEffect(() => {
+    if (!isScrolling || !scrollRef.current) {
+      if (animationRef.current) cancelAnimationFrame(animationRef.current);
+      return;
+    }
+
+    const el = scrollRef.current;
+    const totalHeight = el.scrollHeight / 2;
+
+    const scroll = () => {
+      el.scrollTop += scrollSpeed;
+      if (el.scrollTop >= totalHeight) {
+        el.scrollTop = 0;
+      }
+      animationRef.current = requestAnimationFrame(scroll);
+    };
+
+    animationRef.current = requestAnimationFrame(scroll);
+
+    return () => {
+      if (animationRef.current) cancelAnimationFrame(animationRef.current);
+    };
+  }, [isScrolling, leaderboard]);
+
+  useEffect(() => {
+    if (isScrolling) {
+      controlsTimeoutRef.current = setTimeout(() => setShowControls(false), 3000);
+    } else {
+      setShowControls(true);
+    }
+    return () => { if (controlsTimeoutRef.current) clearTimeout(controlsTimeoutRef.current); };
+  }, [isScrolling]);
+
+  const toggleFullscreen = async () => {
+    if (!document.fullscreenElement) {
+      await document.documentElement.requestFullscreen();
+      setIsFullscreen(true);
+    } else {
+      await document.exitFullscreen();
+      setIsFullscreen(false);
+    }
+  };
+
+  useEffect(() => {
+    const handler = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", handler);
+    return () => document.removeEventListener("fullscreenchange", handler);
+  }, []);
+
+  const contentBlock = (keyPrefix: string) => (
+    <>
+      <CricketScoreboard teams={teamScores} />
+      <OrangeCapBanner agent={orangeCapAgent} teamCode={orangeCapAgent?.team || "SMB"} />
+
+      <div className="mb-6">
+        <MatchProgress />
+      </div>
+
+      <div className="mb-6">
+        <div className="flex items-center gap-2 mb-4">
+          <span className="text-xl">🏏</span>
+          <h3 className="font-bold text-lg text-white">Batting Order</h3>
+          <span className="text-slate-500 text-sm ml-auto">{leaderboard.length} players</span>
+        </div>
+      </div>
+
+      {leaderboard.map((agent: any, index: number) => (
+        <PlayerCard
+          key={`${keyPrefix}-${agent.id}`}
+          agent={agent}
+          rank={index + 1}
+          isOrangeCap={orangeCapAgent?.id === agent.id}
+        />
+      ))}
+
+      <div className="h-16" />
+    </>
+  );
+
+  return (
+    <div
+      className="h-screen w-screen bg-gradient-to-br from-[#0a1628] via-[#0f1d35] to-[#0a1628] text-white overflow-hidden relative"
+      onMouseMove={handleMouseMove}
+      onClick={handleMouseMove}
+      style={{ cursor: showControls ? "default" : "none" }}
+    >
+      <FireworksOverlay show={showFireworks} />
+
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl" />
+        <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-500/5 rounded-full blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-white/[0.02]" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] rounded-full border border-white/[0.03]" />
+      </div>
+
+      <div className={`absolute top-0 left-0 right-0 z-20 transition-all duration-500 ${showControls ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-full"}`}>
+        <div className="bg-gradient-to-b from-[#0a1628]/95 to-transparent pb-8 pt-4 px-6">
+          <div className="flex items-center justify-between max-w-6xl mx-auto">
+            <div className="flex items-center gap-3">
+              <div className="bg-gradient-to-br from-amber-500 to-orange-600 p-2.5 rounded-xl shadow-lg shadow-orange-500/30">
+                <span className="text-2xl">🏏</span>
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-white">IPL CSAT Premier League</h1>
+                <p className="text-sm text-slate-400">Live Cricket Scoreboard — April 2026</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => {
+                  setShowFireworks(true);
+                  if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
+                  fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
+                }}
+                className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/30 transition-all"
+                data-testid="button-fireworks"
+              >
+                🎆 Celebrate
+              </button>
+              <button
+                onClick={() => setIsScrolling(!isScrolling)}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all ${
+                  isScrolling
+                    ? "bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/30"
+                    : "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30"
+                }`}
+                data-testid="button-toggle-scroll-ipl"
+              >
+                {isScrolling ? <><Square className="w-4 h-4" /> Stop</> : <><Play className="w-4 h-4" /> Play</>}
+              </button>
+              <button
+                onClick={toggleFullscreen}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-white/10 text-white hover:bg-white/20 border border-white/10 transition-all"
+                data-testid="button-fullscreen-ipl"
+              >
+                {isFullscreen ? <><Minimize className="w-4 h-4" /> Exit</> : <><Maximize className="w-4 h-4" /> Fullscreen</>}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        ref={scrollRef}
+        className="h-full overflow-hidden px-6 pt-4"
+        style={{ scrollBehavior: "auto" }}
+      >
+        <div className="max-w-5xl mx-auto py-20">
+          {contentBlock("a")}
+          {contentBlock("b")}
+        </div>
+      </div>
+
+      <div className={`absolute bottom-0 left-0 right-0 z-20 transition-all duration-500 ${showControls ? "opacity-100 translate-y-0" : "opacity-0 translate-y-full"}`}>
+        <div className="bg-gradient-to-t from-[#0a1628]/95 to-transparent pt-8 pb-4 px-6">
+          <div className="flex items-center justify-center gap-6 text-xs text-slate-500">
+            <span>🏏 IPL Mode</span>
+            <span>•</span>
+            <span>Auto-refreshes every 30s</span>
+            <span>•</span>
+            <span>{leaderboard.length} players</span>
+            <span>•</span>
+            <span>{isScrolling ? "Scrolling" : "Paused"}</span>
+            <span>•</span>
+            <span>🎆 Fireworks on new CSAT</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

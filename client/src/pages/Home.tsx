@@ -476,6 +476,10 @@ export default function Home() {
               <Tv className="w-4 h-4" /> Display on TV
             </Button>
 
+            <Button variant="outline" className="hidden md:flex gap-2 border-amber-300 text-amber-600 hover:bg-amber-50" onClick={() => window.open("/ipl", "_blank")} data-testid="button-ipl">
+              🏏 IPL Mode
+            </Button>
+
             <Button variant="outline" className="hidden md:flex gap-2" onClick={downloadReport} data-testid="button-download-report">
               <Download className="w-4 h-4" /> Download Report
             </Button>

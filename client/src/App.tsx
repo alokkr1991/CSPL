@@ -8,6 +8,7 @@ import Home from "@/pages/Home";
 import Leaderboard from "@/pages/Leaderboard";
 import Display from "@/pages/Display";
 import Viewer from "@/pages/Viewer";
+import IPL from "@/pages/IPL";
 
 function Router() {
   return (
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/display" component={Display} />
       <Route path="/viewer" component={Viewer} />
+      <Route path="/ipl" component={IPL} />
       <Route component={NotFound} />
     </Switch>
   );

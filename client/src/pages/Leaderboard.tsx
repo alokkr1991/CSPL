@@ -110,6 +110,9 @@ export default function Leaderboard() {
             <Button variant="outline" size="sm" onClick={() => window.open("/display", "_blank")} data-testid="button-leaderboard-tv">
               <Tv className="w-4 h-4 mr-1" /> TV
             </Button>
+            <Button variant="outline" size="sm" className="border-amber-300 text-amber-600" onClick={() => window.open("/ipl", "_blank")} data-testid="button-leaderboard-ipl">
+              🏏 IPL
+            </Button>
           </div>
         </div>
       </header>

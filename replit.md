@@ -12,6 +12,9 @@ A full-stack CSAT (Customer Satisfaction) leaderboard and management dashboard f
 ## Key Pages
 - `/` — Admin dashboard with KPI cards, chart, table, upload/quick-add/agent management
 - `/leaderboard` — Read-only mobile-friendly leaderboard for reps (auto-refreshes every 30s)
+- `/display` — TV display mode with auto-scroll for office monitors
+- `/viewer` — Password-protected read-only dashboard for stakeholders
+- `/ipl` — IPL cricket-themed leaderboard (April campaign): teams as IPL franchises, CSATs as runs, DSATs as wickets, Orange Cap award, match progress as overs, fireworks celebration on new CSATs
 
 ## Data Model
 - `agents` table: id, name, photo, team (PHLY, SMB, ETS)
