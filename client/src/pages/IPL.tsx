@@ -349,7 +349,7 @@ export default function IPL() {
     refetchInterval: 30000,
   });
 
-  const { celebrationCsats, isCelebrating, celebrationBatchId, handleCelebrationComplete, triggerCelebration, celebratedIdsRef, buildOrangeCapCsat } = useCelebrationTrigger(leaderboard);
+  const { celebrationCsats, isCelebrating, celebrationBatchId, handleCelebrationComplete, handleManualCelebrate, triggerCelebration, celebratedIdsRef } = useCelebrationTrigger(leaderboard);
 
   const pollForNewCsats = useCallback(async () => {
     try {
@@ -372,31 +372,9 @@ export default function IPL() {
     } catch {}
   }, [triggerCelebration, celebratedIdsRef]);
 
-  const handleManualCelebrate = useCallback(async () => {
-    try {
-      await fetch("/api/celebrate", { method: "POST" });
-      const res = await fetch("/api/recent-csats?since=900000");
-      if (!res.ok) return;
-      const csats: RecentCsat[] = await res.json();
-      const uncelebrated = csats.filter(c => !celebratedIdsRef.current.has(c.id));
-      if (uncelebrated.length > 0) {
-        triggerCelebration(uncelebrated);
-      } else {
-        const orangeCap = buildOrangeCapCsat();
-        if (orangeCap) {
-          triggerCelebration([orangeCap], true);
-        } else {
-          setShowFireworks(true);
-          if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
-          fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
-        }
-      }
-    } catch {
-      setShowFireworks(true);
-      if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
-      fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
-    }
-  }, [triggerCelebration, buildOrangeCapCsat, celebratedIdsRef]);
+  const wrappedManualCelebrate = useCallback(async () => {
+    await handleManualCelebrate();
+  }, [handleManualCelebrate]);
 
   useEffect(() => {
     pollForNewCsats();
@@ -557,7 +535,7 @@ export default function IPL() {
 
             <div className="flex items-center gap-3">
               <button
-                onClick={handleManualCelebrate}
+                onClick={wrappedManualCelebrate}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/30 transition-all"
                 data-testid="button-fireworks"
               >
