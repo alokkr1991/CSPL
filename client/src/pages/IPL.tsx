@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Award, Play, Square, Maximize, Minimize } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
-import { CelebrationOverlay, FireworksOverlay, useCelebrationTrigger, type RecentCsat } from "../components/CelebrationComponents";
+import { CelebrationOverlay, FireworksOverlay, useCelebrationTrigger } from "../components/CelebrationComponents";
 
 const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gradient: string; light: string; accent: string; rowBg: string }> = {
   SMB: {
@@ -334,9 +334,6 @@ export default function IPL() {
   const animationRef = useRef<number | null>(null);
   const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fireworksTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const seenScoreIdsRef = useRef<Set<number>>(new Set());
-  const initializedRef = useRef(false);
-  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const scrollSpeed = 0.8;
 
   const { data: leaderboard = [] } = useQuery({
@@ -349,40 +346,7 @@ export default function IPL() {
     refetchInterval: 30000,
   });
 
-  const { celebrationCsats, isCelebrating, celebrationBatchId, handleCelebrationComplete, handleManualCelebrate, triggerCelebration, celebratedIdsRef } = useCelebrationTrigger(leaderboard);
-
-  const pollForNewCsats = useCallback(async () => {
-    try {
-      const res = await fetch("/api/recent-csats?since=45000");
-      if (!res.ok) return;
-      const csats: RecentCsat[] = await res.json();
-      if (!initializedRef.current) {
-        initializedRef.current = true;
-        csats.forEach(c => {
-          seenScoreIdsRef.current.add(c.id);
-          celebratedIdsRef.current.add(c.id);
-        });
-        return;
-      }
-      const newCsats = csats.filter(c => !seenScoreIdsRef.current.has(c.id));
-      if (newCsats.length > 0) {
-        newCsats.forEach(c => seenScoreIdsRef.current.add(c.id));
-        triggerCelebration(newCsats);
-      }
-    } catch {}
-  }, [triggerCelebration, celebratedIdsRef]);
-
-  const wrappedManualCelebrate = useCallback(async () => {
-    await handleManualCelebrate();
-  }, [handleManualCelebrate]);
-
-  useEffect(() => {
-    pollForNewCsats();
-    pollIntervalRef.current = setInterval(pollForNewCsats, 15000);
-    return () => {
-      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-    };
-  }, [pollForNewCsats]);
+  const { celebrationCsats, isCelebrating, celebrationBatchId, handleCelebrationComplete, handleManualCelebrate } = useCelebrationTrigger(leaderboard);
 
   useEffect(() => {
     return () => {
@@ -535,7 +499,7 @@ export default function IPL() {
 
             <div className="flex items-center gap-3">
               <button
-                onClick={wrappedManualCelebrate}
+                onClick={handleManualCelebrate}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/30 transition-all"
                 data-testid="button-fireworks"
               >

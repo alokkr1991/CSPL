@@ -259,20 +259,27 @@ export function useCelebrationTrigger(leaderboard: any[]) {
   const celebratedIdsRef = useRef<Set<number>>(new Set());
   const lastTriggerTimestampRef = useRef<number>(0);
   const isCelebratingRef = useRef(false);
-  const seededRef = useRef(false);
+  const seedReadyRef = useRef(false);
   const triggerPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   useEffect(() => { isCelebratingRef.current = isCelebrating; }, [isCelebrating]);
 
   useEffect(() => {
-    if (seededRef.current) return;
-    seededRef.current = true;
-    fetch("/api/recent-csats?since=900000")
-      .then(r => r.ok ? r.json() : [])
-      .then((csats: RecentCsat[]) => {
+    let cancelled = false;
+    Promise.all([
+      fetch("/api/recent-csats?since=86400000").then(r => r.ok ? r.json() : []),
+      fetch("/api/celebration-trigger?since=120000").then(r => r.ok ? r.json() : { triggered: false }),
+    ])
+      .then(([csats, triggerData]: [RecentCsat[], any]) => {
+        if (cancelled) return;
         csats.forEach(c => celebratedIdsRef.current.add(c.id));
+        if (triggerData.triggered && triggerData.timestamp) {
+          lastTriggerTimestampRef.current = triggerData.timestamp;
+        }
+        seedReadyRef.current = true;
       })
-      .catch(() => {});
+      .catch(() => { seedReadyRef.current = true; });
+    return () => { cancelled = true; };
   }, []);
 
   const buildOrangeCapCsat = useCallback((): RecentCsat | null => {
@@ -314,7 +321,7 @@ export function useCelebrationTrigger(leaderboard: any[]) {
   const handleManualCelebrate = useCallback(async () => {
     await fetch("/api/celebrate", { method: "POST" });
     lastTriggerTimestampRef.current = Date.now();
-    const csatRes = await fetch("/api/recent-csats?since=900000");
+    const csatRes = await fetch("/api/recent-csats?since=86400000");
     if (!csatRes.ok) return;
     const csats: RecentCsat[] = await csatRes.json();
     const uncelebrated = csats.filter(c => !celebratedIdsRef.current.has(c.id));
@@ -326,14 +333,15 @@ export function useCelebrationTrigger(leaderboard: any[]) {
   }, [triggerCelebration, showOrangeCap]);
 
   const pollForCelebrationTrigger = useCallback(async () => {
+    if (!seedReadyRef.current) return;
     try {
-      const res = await fetch("/api/celebration-trigger?since=30000");
+      const res = await fetch("/api/celebration-trigger?since=120000");
       if (!res.ok) return;
       const data = await res.json();
       if (data.triggered && data.timestamp > lastTriggerTimestampRef.current) {
         if (isCelebratingRef.current) return;
         lastTriggerTimestampRef.current = data.timestamp;
-        const csatRes = await fetch("/api/recent-csats?since=900000");
+        const csatRes = await fetch("/api/recent-csats?since=86400000");
         if (!csatRes.ok) return;
         const csats: RecentCsat[] = await csatRes.json();
         const uncelebrated = csats.filter(c => !celebratedIdsRef.current.has(c.id));
@@ -348,7 +356,14 @@ export function useCelebrationTrigger(leaderboard: any[]) {
 
   useEffect(() => {
     triggerPollRef.current = setInterval(pollForCelebrationTrigger, 2000);
-    return () => { if (triggerPollRef.current) clearInterval(triggerPollRef.current); };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") pollForCelebrationTrigger();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      if (triggerPollRef.current) clearInterval(triggerPollRef.current);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [pollForCelebrationTrigger]);
 
   return { celebrationCsats, isCelebrating, celebrationBatchId, handleCelebrationComplete, handleManualCelebrate, triggerCelebration, celebratedIdsRef };
