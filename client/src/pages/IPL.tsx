@@ -261,7 +261,7 @@ function BroadcastTable({ agents, orangeCapAgent }: { agents: any[]; orangeCapAg
           const iplWickets = agent.iplWickets || 0;
           const totalBalls = iplRuns + iplWickets;
           const strikeRate = totalBalls > 0 ? ((iplRuns / totalBalls) * 100).toFixed(1) : "0.0";
-          const netRuns = Math.max(0, iplRuns - iplWickets);
+          const netRuns = iplRuns - iplWickets;
           const colors = TEAM_COLORS[agent.team] || TEAM_COLORS.SMB;
           const isOrangeCap = orangeCapAgent?.id === agent.id;
 
