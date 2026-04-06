@@ -311,17 +311,36 @@ export default function Home() {
           const rows: any[] = [];
 
           results.data.forEach((row: any) => {
-            const name = row['Agent Name'] || row['Name'] || row['Agent'] || row['Case Owner: Full Name'];
-            const scoreStr = row['Survey Response'] || row['Response'] || row['Score'] || row['CSAT Score'] || row['Rating'];
+            const getField = (keys: string[], fuzzyMatch?: string) => {
+              for (const key of Object.keys(row)) {
+                const k = key.trim().toLowerCase();
+                if (keys.some(target => k === target.toLowerCase())) {
+                  const val = typeof row[key] === 'string' ? row[key].trim() : row[key];
+                  return val || undefined;
+                }
+              }
+              if (fuzzyMatch) {
+                for (const key of Object.keys(row)) {
+                  const k = key.trim().toLowerCase();
+                  if (k.includes(fuzzyMatch.toLowerCase())) {
+                    const val = typeof row[key] === 'string' ? row[key].trim() : row[key];
+                    return val || undefined;
+                  }
+                }
+              }
+              return undefined;
+            };
+            const name = getField(['Agent Name', 'Name', 'Agent', 'Case Owner: Full Name']);
+            const scoreStr = getField(['Survey Response', 'Response', 'Score', 'CSAT Score', 'Rating']);
             const score = parseFloat(scoreStr);
-            const dateStr = row['Date'] || row['Created Date'] || row['Timestamp'] || new Date().toISOString();
-            const caseNumber = row['Case Number'] || row['CaseNumber'] || row['Case #'] || row['Case Id'] || undefined;
-            const comment = row['Comment'] || row['Comments'] || row['Customer Comment'] || row['Feedback'] || row['Survey Comment'] || undefined;
+            const dateStr = getField(['Date', 'Created Date', 'Timestamp']) || new Date().toISOString();
+            const caseNumber = getField(['Case Number', 'CaseNumber', 'Case #', 'Case Id']) || undefined;
+            const comment = getField(['Comment', 'Comments', 'Customer Comment', 'Feedback', 'Survey Comment', 'Customer Feedback', 'Agent Feedback', 'Survey Feedback', 'Remark', 'Remarks', 'Note', 'Notes', 'Description'], 'comment') || getField([], 'feedback') || undefined;
             
             const normName = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
             const existingAgent = agents.find((a: any) => normName(a.name) === normName(name));
-            const team = existingAgent ? existingAgent.team : (row['Team'] || row['Teams'] || 'Unassigned');
-            const scoreType = (row['Score Type'] || row['Source'] || 'Survey').toLowerCase().includes('email') ? 'email' : 'survey';
+            const team = existingAgent ? existingAgent.team : (getField(['Team', 'Teams']) || 'Unassigned');
+            const scoreType = (getField(['Score Type', 'Source']) || 'Survey').toLowerCase().includes('email') ? 'email' : 'survey';
 
             if (!name || isNaN(score)) return;
 
