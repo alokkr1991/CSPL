@@ -199,23 +199,29 @@ function FireworksOverlay({ show }: { show: boolean }) {
 function MatchProgress() {
   const now = new Date();
   const year = now.getFullYear();
-  const month = now.getMonth();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const currentDay = now.getDate();
-  const progress = Math.min(currentDay / daysInMonth, 1);
+  const aprilStart = new Date(year, 3, 1);
+  const totalDays = 30;
   const totalOvers = 20;
-  const currentOver = Math.floor(progress * totalOvers * 10) / 10;
 
-  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const dayOfApril = Math.max(1, Math.min(30, Math.floor((now.getTime() - aprilStart.getTime()) / (1000 * 60 * 60 * 24)) + 1));
+  const isApril = now.getMonth() === 3;
+  const progress = isApril ? Math.min(dayOfApril / totalDays, 1) : (now < aprilStart ? 0 : 1);
+  const currentOver = Math.floor(progress * totalOvers * 10) / 10;
 
   return (
     <div className="bg-white/5 border border-white/10 rounded-2xl p-5 backdrop-blur" data-testid="match-progress">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <span className="text-white/60 text-xs font-semibold uppercase tracking-wider">Match Progress</span>
-          <span className="bg-green-500/20 text-green-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-green-500/30 flex items-center gap-1">
-            <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" /> LIVE
-          </span>
+          <span className="text-white/60 text-xs font-semibold uppercase tracking-wider">Match Progress — April {year}</span>
+          {isApril ? (
+            <span className="bg-green-500/20 text-green-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-green-500/30 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 bg-green-400 rounded-full animate-pulse" /> LIVE
+            </span>
+          ) : now < aprilStart ? (
+            <span className="bg-yellow-500/20 text-yellow-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-yellow-500/30">UPCOMING</span>
+          ) : (
+            <span className="bg-slate-500/20 text-slate-400 text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-500/30">COMPLETED</span>
+          )}
         </div>
         <span className="text-white font-bold text-lg">{currentOver} / {totalOvers} Overs</span>
       </div>
@@ -237,9 +243,9 @@ function MatchProgress() {
         ))}
       </div>
       <div className="flex justify-between mt-2 text-[10px] text-slate-500">
-        <span>{monthNames[month]} 1</span>
-        <span>Day {currentDay} of {daysInMonth}</span>
-        <span>{monthNames[month]} {daysInMonth}</span>
+        <span>Apr 1</span>
+        <span>{isApril ? `Day ${dayOfApril}` : now < aprilStart ? "Not started" : "Match over"} of {totalDays}</span>
+        <span>Apr 30</span>
       </div>
     </div>
   );
