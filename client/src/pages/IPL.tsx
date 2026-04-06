@@ -580,13 +580,14 @@ export default function IPL() {
   const [celebrationCsats, setCelebrationCsats] = useState<RecentCsat[]>([]);
   const [isCelebrating, setIsCelebrating] = useState(false);
   const [celebrationBatchId, setCelebrationBatchId] = useState(0);
-  const prevTotalRef = useRef<number | null>(null);
   const seenScoreIdsRef = useRef<Set<number>>(new Set());
   const initializedRef = useRef(false);
+  const celebrationQueueRef = useRef<RecentCsat[]>([]);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const animationRef = useRef<number | null>(null);
   const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fireworksTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pollIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const scrollSpeed = 0.8;
 
   const { data: leaderboard = [] } = useQuery({
@@ -599,51 +600,46 @@ export default function IPL() {
     refetchInterval: 30000,
   });
 
-  const currentTotal = useMemo(() => {
-    return leaderboard.reduce((sum: number, a: any) => sum + (a.csatSurvey || 0) + (a.csatEmail || 0), 0);
-  }, [leaderboard]);
+  const triggerCelebration = useCallback((newCsats: RecentCsat[]) => {
+    if (newCsats.length === 0) return;
+    newCsats.forEach(c => seenScoreIdsRef.current.add(c.id));
+    setCelebrationCsats(prev => {
+      if (prev.length > 0) {
+        return [...prev, ...newCsats];
+      }
+      return newCsats;
+    });
+    setCelebrationBatchId(prev => prev + 1);
+    setIsCelebrating(true);
+  }, []);
+
+  const pollForNewCsats = useCallback(async () => {
+    try {
+      const res = await fetch("/api/recent-csats?since=45000");
+      if (!res.ok) return;
+      const csats: RecentCsat[] = await res.json();
+
+      if (!initializedRef.current) {
+        initializedRef.current = true;
+        csats.forEach(c => seenScoreIdsRef.current.add(c.id));
+        return;
+      }
+
+      const newCsats = csats.filter(c => !seenScoreIdsRef.current.has(c.id));
+      if (newCsats.length > 0) {
+        triggerCelebration(newCsats);
+      }
+    } catch {
+    }
+  }, [triggerCelebration]);
 
   useEffect(() => {
-    if (!initializedRef.current) {
-      initializedRef.current = true;
-      fetch("/api/recent-csats?since=120000")
-        .then(res => res.json())
-        .then((csats: RecentCsat[]) => {
-          csats.forEach((c: RecentCsat) => seenScoreIdsRef.current.add(c.id));
-        })
-        .catch(() => {});
-      prevTotalRef.current = currentTotal;
-      return;
-    }
-
-    if (prevTotalRef.current !== null && currentTotal > prevTotalRef.current) {
-      fetch("/api/recent-csats?since=90000")
-        .then(res => res.json())
-        .then((csats: RecentCsat[]) => {
-          const newCsats = csats.filter(c => !seenScoreIdsRef.current.has(c.id));
-          if (newCsats.length > 0) {
-            newCsats.forEach(c => seenScoreIdsRef.current.add(c.id));
-            if (isCelebrating) {
-              setCelebrationCsats(prev => [...prev, ...newCsats]);
-            } else {
-              setCelebrationCsats(newCsats);
-              setCelebrationBatchId(prev => prev + 1);
-              setIsCelebrating(true);
-            }
-          } else {
-            setShowFireworks(true);
-            if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
-            fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
-          }
-        })
-        .catch(() => {
-          setShowFireworks(true);
-          if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
-          fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
-        });
-    }
-    prevTotalRef.current = currentTotal;
-  }, [currentTotal]);
+    pollForNewCsats();
+    pollIntervalRef.current = setInterval(pollForNewCsats, 15000);
+    return () => {
+      if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
+    };
+  }, [pollForNewCsats]);
 
   const handleCelebrationComplete = useCallback(() => {
     setIsCelebrating(false);

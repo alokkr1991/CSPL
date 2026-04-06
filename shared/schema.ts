@@ -19,6 +19,7 @@ export const scores = pgTable("scores", {
   date: timestamp("date").notNull().defaultNow(),
   caseNumber: text("case_number"),
   comment: text("comment"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const insertAgentSchema = createInsertSchema(agents).omit({ id: true });

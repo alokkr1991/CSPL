@@ -92,7 +92,7 @@ export class DatabaseStorage implements IStorage {
     const since = new Date(Date.now() - sinceMs);
     const recentScores = await db.select().from(scores).where(
       and(
-        gte(scores.date, since),
+        gte(scores.createdAt, since),
         or(
           eq(scores.type, "survey"),
           eq(scores.type, "email")
