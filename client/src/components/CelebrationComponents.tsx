@@ -344,6 +344,13 @@ export function useCelebrationTrigger(leaderboard: any[]) {
         const csatRes = await fetch("/api/recent-csats?since=86400000");
         if (!csatRes.ok) return;
         const csats: RecentCsat[] = await csatRes.json();
+        if (data.type === "last-score" && csats.length > 0) {
+          const last = csats[csats.length - 1];
+          setCelebrationCsats([last]);
+          setCelebrationBatchId(prev => prev + 1);
+          setIsCelebrating(true);
+          return;
+        }
         const uncelebrated = csats.filter(c => !celebratedIdsRef.current.has(c.id));
         if (uncelebrated.length > 0) {
           triggerCelebration(uncelebrated);

@@ -47,7 +47,8 @@ import {
   Download,
   Share2,
   Tv,
-  Trash2
+  Trash2,
+  PartyPopper
 } from "lucide-react";
 import { 
   Dialog, 
@@ -501,6 +502,10 @@ export default function Home() {
 
             <Button variant="outline" className="hidden md:flex gap-2 border-amber-300 text-amber-600 hover:bg-amber-50" onClick={() => window.open("/ipl", "_blank")} data-testid="button-ipl">
               🏏 IPL Mode
+            </Button>
+
+            <Button variant="outline" className="hidden md:flex gap-2 border-purple-300 text-purple-600 hover:bg-purple-50" onClick={async () => { await fetch("/api/celebrate-last", { method: "POST" }); }} data-testid="button-celebrate-last">
+              <PartyPopper className="w-4 h-4" /> Last Score
             </Button>
 
             <Button variant="outline" className="hidden md:flex gap-2" onClick={downloadReport} data-testid="button-download-report">

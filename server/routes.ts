@@ -328,6 +328,11 @@ export async function registerRoutes(
     res.json({ ok: true });
   });
 
+  app.post("/api/celebrate-last", async (_req, res) => {
+    celebrationTrigger = { timestamp: Date.now(), type: "last-score" };
+    res.json({ ok: true });
+  });
+
   app.get("/api/celebration-trigger", async (req, res) => {
     const since = parseInt(req.query.since as string) || 10000;
     if (celebrationTrigger && Date.now() - celebrationTrigger.timestamp < since) {
