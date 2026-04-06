@@ -424,10 +424,10 @@ export default function IPL() {
   const [showControls, setShowControls] = useState(true);
   const [showFireworks, setShowFireworks] = useState(false);
   const prevTotalRef = useRef<number | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const animationRef = useRef<number>();
-  const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
-  const fireworksTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const animationRef = useRef<number | null>(null);
+  const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fireworksTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollSpeed = 0.8;
 
   const { data: leaderboard = [] } = useQuery({
