@@ -76,13 +76,6 @@ function AgentAvatar({ name, photo, size = "md", className = "" }: { name: strin
   );
 }
 
-interface Firework {
-  id: number;
-  x: number;
-  y: number;
-  particles: { angle: number; speed: number; color: string; size: number }[];
-}
-
 function FireworksOverlay({ show }: { show: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>();
@@ -267,7 +260,7 @@ function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
     <div className="mb-8" data-testid="cricket-scoreboard">
       <div className="text-center mb-6">
         <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-500/30 rounded-full px-5 py-2 mb-3">
-          <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">IPL CSAT Premier League 2026</span>
+          <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">IPL CSAT Premier League {new Date().getFullYear()}</span>
         </div>
         <p className="text-slate-400 text-xs">The entire month is one match — CSATs are Runs, DSATs are Wickets</p>
       </div>
@@ -481,7 +474,10 @@ export default function IPL() {
     });
 
     const now = new Date();
-    const currentDay = now.getDate();
+    const year = now.getFullYear();
+    const aprilStart = new Date(year, 3, 1);
+    const isApril = now.getMonth() === 3;
+    const dayOfApril = isApril ? Math.max(1, Math.min(30, Math.floor((now.getTime() - aprilStart.getTime()) / (1000 * 60 * 60 * 24)) + 1)) : (now < aprilStart ? 1 : 30);
 
     return Object.entries(teamMap).map(([code, data]) => ({
       name: TEAM_NAMES[code] || code,
@@ -489,7 +485,7 @@ export default function IPL() {
       runs: data.runs,
       wickets: data.wickets,
       players: data.players,
-      runRate: currentDay > 0 ? (data.runs / currentDay).toFixed(2) : "0.00",
+      runRate: dayOfApril > 0 ? (data.runs / dayOfApril).toFixed(2) : "0.00",
     }));
   }, [leaderboard]);
 
@@ -614,7 +610,7 @@ export default function IPL() {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-white">IPL CSAT Premier League</h1>
-                <p className="text-sm text-slate-400">Live Cricket Scoreboard — April 2026</p>
+                <p className="text-sm text-slate-400">Live Cricket Scoreboard — April {new Date().getFullYear()}</p>
               </div>
             </div>
 
