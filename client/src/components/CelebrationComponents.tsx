@@ -238,7 +238,7 @@ export function CelebrationOverlay({ csats, batchId, onComplete }: { csats: Rece
     const timer = setTimeout(() => {
       if (currentIndex < csats.length - 1) setCurrentIndex(prev => prev + 1);
       else onComplete();
-    }, 4000);
+    }, 10000);
     return () => clearTimeout(timer);
   }, [currentIndex, csats.length, onComplete, batchId]);
 
