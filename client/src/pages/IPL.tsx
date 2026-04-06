@@ -802,9 +802,24 @@ export default function IPL() {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => {
-                  setShowFireworks(true);
-                  if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
-                  fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
+                  fetch("/api/recent-csats?since=86400000")
+                    .then(res => res.json())
+                    .then((csats: RecentCsat[]) => {
+                      if (csats.length > 0) {
+                        setCelebrationCsats(csats);
+                        setCelebrationBatchId(prev => prev + 1);
+                        setIsCelebrating(true);
+                      } else {
+                        setShowFireworks(true);
+                        if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
+                        fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
+                      }
+                    })
+                    .catch(() => {
+                      setShowFireworks(true);
+                      if (fireworksTimeoutRef.current) clearTimeout(fireworksTimeoutRef.current);
+                      fireworksTimeoutRef.current = setTimeout(() => setShowFireworks(false), 5000);
+                    });
                 }}
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl font-semibold text-sm bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/30 transition-all"
                 data-testid="button-fireworks"

@@ -238,6 +238,7 @@ export async function registerRoutes(
         value: z.number().optional().nullable(),
         count: z.number().optional().default(1),
         date: z.string().optional(),
+        comment: z.string().optional(),
       })).parse(req.body);
 
       const mapped = scoresData.map(s => ({
@@ -246,6 +247,7 @@ export async function registerRoutes(
         value: s.value ?? undefined,
         count: s.count,
         date: s.date ? new Date(s.date) : new Date(),
+        comment: s.comment ?? undefined,
       }));
 
       const created = await storage.addScores(mapped);

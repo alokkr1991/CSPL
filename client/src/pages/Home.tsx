@@ -110,7 +110,8 @@ export default function Home() {
     agentId: "",
     emailCsats: 0,
     dsat: 0,
-    date: new Date().toISOString().split('T')[0]
+    date: new Date().toISOString().split('T')[0],
+    comment: ""
   });
 
   const { data: agents = [], isLoading } = useQuery({
@@ -260,6 +261,7 @@ export default function Home() {
         value: null,
         count: manualUpdateData.emailCsats,
         date: new Date(manualUpdateData.date).toISOString(),
+        comment: manualUpdateData.comment || undefined,
       });
     }
     
@@ -356,7 +358,7 @@ export default function Home() {
   };
 
   const downloadTemplate = () => {
-    const template = "Case Owner: Full Name,Survey Response,Date\nJohn Doe,10,2025-03-10\nJane Smith,9,2025-03-10\nJohn Doe,5,2025-03-10";
+    const template = "Case Owner: Full Name,Survey Response,Date,Case Number,Comment\nJohn Doe,10,2025-03-10,CS-001,Great support experience!\nJane Smith,9,2025-03-10,CS-002,Very helpful agent\nJohn Doe,5,2025-03-10,CS-003,Could be better";
     const blob = new Blob([template], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -505,6 +507,7 @@ export default function Home() {
                       <li><strong>Survey Response</strong> or <strong>Response</strong> (0-10)</li>
                       <li><strong>Date</strong> or <strong>Created Date</strong></li>
                       <li><strong>Case Number</strong> (prevents duplicate entries)</li>
+                      <li><strong>Comment</strong> or <strong>Customer Comment</strong> (shown in IPL celebrations)</li>
                     </ul>
                     <Button variant="link" className="h-auto p-0 text-primary mt-2" onClick={downloadTemplate}>
                       <Download className="w-3 h-3 mr-1" /> Download CSV Template
@@ -554,6 +557,11 @@ export default function Home() {
                   <div className="space-y-2 pt-2 border-t border-slate-100">
                     <Label className="flex items-center gap-1 text-slate-600"><CalendarIcon className="w-4 h-4"/> Date Received</Label>
                     <Input type="date" value={manualUpdateData.date} onChange={(e) => setManualUpdateData({...manualUpdateData, date: e.target.value})} data-testid="input-date" />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-slate-600">Customer Comment (optional)</Label>
+                    <Input type="text" placeholder="e.g. Great support experience!" value={manualUpdateData.comment} onChange={(e) => setManualUpdateData({...manualUpdateData, comment: e.target.value})} data-testid="input-comment" />
+                    <p className="text-xs text-slate-400">Shown during IPL celebration cards</p>
                   </div>
                   <p className="text-xs text-slate-500 mt-2">Note: Escalations are counted as DSATs and will deduct from the valid CSAT pool.</p>
                 </div>
