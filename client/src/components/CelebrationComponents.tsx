@@ -1,4 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import miLogo from "@assets/download_1775580254424.jpg";
+import cskLogo from "@assets/download_(1)_1775580254423.png";
+import lsgLogo from "@assets/download_(2)_1775580254422.jpg";
+import rcbLogo from "@assets/download_(1)_1775580254424.jpg";
 
 const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gradient: string; light: string; accent: string }> = {
   SMB: { bg: "bg-blue-600", border: "border-blue-500", text: "text-blue-400", gradient: "from-blue-900 via-blue-800 to-blue-700", light: "bg-blue-500/15", accent: "#3b82f6" },
@@ -14,11 +18,11 @@ const TEAM_NAMES: Record<string, string> = {
   Training: "Royal Challengers Bengaluru",
 };
 
-const TEAM_LOGOS: Record<string, string> = {
-  SMB: "🔵",
-  ETS: "🦁",
-  PHLY: "🦏",
-  Training: "👑",
+const TEAM_LOGO_IMGS: Record<string, string> = {
+  SMB: miLogo,
+  ETS: cskLogo,
+  PHLY: lsgLogo,
+  Training: rcbLogo,
 };
 
 const AVATAR_COLORS = [
@@ -173,7 +177,7 @@ function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: numb
   if (csat.id === -1) return <OrangeCapCard csat={csat} />;
 
   const colors = TEAM_COLORS[csat.agentTeam] || TEAM_COLORS.SMB;
-  const teamLogo = TEAM_LOGOS[csat.agentTeam] || "🏏";
+  const teamLogoSrc = TEAM_LOGO_IMGS[csat.agentTeam];
   const isDsat = csat.value !== null && csat.value < 7;
   const reward = isDsat ? "-₹100" : "+₹100";
   const rewardColor = isDsat ? "text-red-400" : "text-emerald-400";
@@ -187,19 +191,19 @@ function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: numb
           <span className={`${isDsat ? "text-red-400" : "text-amber-400"} text-lg font-bold animate-bounce inline-block`}>{headerText}</span>
         </div>
         <div className={`bg-gradient-to-br ${colors.gradient} rounded-3xl p-8 border-2 ${colors.border}/50 shadow-2xl max-w-md mx-auto relative overflow-hidden`}>
-          <div className="absolute -right-6 -top-6 opacity-[0.12] text-[120px]">{teamLogo}</div>
+          {teamLogoSrc && <img src={teamLogoSrc} alt="" className="absolute -right-6 -top-6 opacity-[0.12] w-32 h-32 object-contain" />}
           <div className="absolute -left-4 -bottom-4 opacity-[0.04] text-[100px] rotate-12">🏆</div>
           <div className="relative z-10">
             <div className="flex items-center gap-4 mb-5">
               <div className="relative">
                 <CelebrationAvatar name={csat.agentName} photo={csat.agentPhoto} className={`border-4 ${colors.border} shadow-xl`} />
-                <div className="absolute -bottom-2 -right-2 text-3xl drop-shadow-lg">{teamLogo}</div>
+                {teamLogoSrc && <img src={teamLogoSrc} alt="" className="absolute -bottom-2 -right-2 w-8 h-8 object-contain drop-shadow-lg" />}
               </div>
               <div>
                 <h2 className="text-white font-extrabold text-2xl leading-tight">{csat.agentName}</h2>
                 <div className="flex items-center gap-2 mt-1">
                   <span className={`inline-flex items-center text-xs font-bold ${colors.text} ${colors.light} px-3 py-1 rounded-full border ${colors.border}/30`}>
-                    <span className="mr-1.5 text-base">{teamLogo}</span>
+                    {teamLogoSrc && <img src={teamLogoSrc} alt="" className="w-5 h-5 object-contain mr-1.5" />}
                     {TEAM_NAMES[csat.agentTeam] || csat.agentTeam}
                   </span>
                 </div>

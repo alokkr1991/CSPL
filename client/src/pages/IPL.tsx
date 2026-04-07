@@ -2,6 +2,10 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Award, Play, Square, Maximize, Minimize } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { CelebrationOverlay, FireworksOverlay, useCelebrationTrigger } from "../components/CelebrationComponents";
+import miLogo from "@assets/download_1775580254424.jpg";
+import cskLogo from "@assets/download_(1)_1775580254423.png";
+import lsgLogo from "@assets/download_(2)_1775580254422.jpg";
+import rcbLogo from "@assets/download_(1)_1775580254424.jpg";
 
 const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gradient: string; light: string; accent: string; rowBg: string }> = {
   SMB: {
@@ -49,11 +53,11 @@ const TEAM_NAMES: Record<string, string> = {
   Training: "Royal Challengers Bengaluru",
 };
 
-const TEAM_LOGOS: Record<string, string> = {
-  SMB: "🔵",
-  ETS: "🦁",
-  PHLY: "🦏",
-  Training: "👑",
+const TEAM_LOGO_IMGS: Record<string, string> = {
+  SMB: miLogo,
+  ETS: cskLogo,
+  PHLY: lsgLogo,
+  Training: rcbLogo,
 };
 
 const AVATAR_COLORS = [
@@ -179,11 +183,11 @@ function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
                   <span>1st</span>
                 </div>
               )}
-              <div className="absolute -right-6 -bottom-6 opacity-[0.06] text-8xl">🏏</div>
+              <img src={TEAM_LOGO_IMGS[team.code]} alt="" className="absolute -right-4 -bottom-4 opacity-[0.10] w-20 h-20 object-contain" />
               <div className="relative z-10">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className={`w-10 h-10 ${colors.bg} rounded-lg flex items-center justify-center text-xl`}>
-                    {TEAM_LOGOS[team.code] || "🏏"}
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center overflow-hidden`}>
+                    <img src={TEAM_LOGO_IMGS[team.code]} alt={TEAM_NAMES[team.code]} className="w-full h-full object-contain" />
                   </div>
                   <div>
                     <p className="text-white font-bold text-sm leading-tight">{TEAM_NAMES[team.code] || team.code}</p>
@@ -227,7 +231,7 @@ function OrangeCapBanner({ agent, teamCode }: { agent: any; teamCode: string }) 
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="bg-orange-500 text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">Orange Cap</span>
-            <span className="text-orange-300/60 text-xs">{TEAM_LOGOS[teamCode] || ""} {TEAM_NAMES[teamCode] || teamCode}</span>
+            <span className="text-orange-300/60 text-xs flex items-center gap-1">{TEAM_LOGO_IMGS[teamCode] && <img src={TEAM_LOGO_IMGS[teamCode]} alt="" className="w-4 h-4 object-contain inline" />} {TEAM_NAMES[teamCode] || teamCode}</span>
           </div>
           <h3 className="text-white font-bold text-2xl">{agent.name}</h3>
           <div className="flex items-center gap-3 mt-1">
@@ -307,8 +311,8 @@ function BroadcastTable({ agents, orangeCapAgent }: { agents: any[]; orangeCapAg
                     </span>
                     {isOrangeCap && <span className="text-sm" style={{ filter: "sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.1)" }}>🧢</span>}
                   </div>
-                  <span className="text-white/40 text-[10px] font-semibold uppercase tracking-wider">
-                    {TEAM_LOGOS[agent.team] || ""} {TEAM_NAMES[agent.team] || agent.team}
+                  <span className="text-white/40 text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1">
+                    {TEAM_LOGO_IMGS[agent.team] && <img src={TEAM_LOGO_IMGS[agent.team]} alt="" className="w-4 h-4 object-contain" />} {TEAM_NAMES[agent.team] || agent.team}
                   </span>
                 </div>
               </div>
