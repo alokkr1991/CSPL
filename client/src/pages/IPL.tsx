@@ -14,6 +14,24 @@ const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gr
     rowBg: "bg-blue-700/80",
   },
   ETS: {
+    bg: "bg-yellow-600",
+    border: "border-yellow-500",
+    text: "text-yellow-400",
+    gradient: "from-yellow-900 via-yellow-800 to-yellow-700",
+    light: "bg-yellow-500/15",
+    accent: "#eab308",
+    rowBg: "bg-yellow-700/80",
+  },
+  PHLY: {
+    bg: "bg-cyan-600",
+    border: "border-cyan-500",
+    text: "text-cyan-300",
+    gradient: "from-cyan-900 via-cyan-800 to-cyan-700",
+    light: "bg-cyan-500/15",
+    accent: "#06b6d4",
+    rowBg: "bg-cyan-700/80",
+  },
+  Training: {
     bg: "bg-red-600",
     border: "border-red-500",
     text: "text-red-400",
@@ -22,37 +40,19 @@ const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gr
     accent: "#ef4444",
     rowBg: "bg-red-700/80",
   },
-  PHLY: {
-    bg: "bg-purple-700",
-    border: "border-purple-500",
-    text: "text-purple-300",
-    gradient: "from-purple-900 via-purple-800 to-purple-700",
-    light: "bg-purple-500/15",
-    accent: "#a855f7",
-    rowBg: "bg-purple-700/80",
-  },
-  Training: {
-    bg: "bg-emerald-600",
-    border: "border-emerald-500",
-    text: "text-emerald-400",
-    gradient: "from-emerald-900 via-emerald-800 to-emerald-700",
-    light: "bg-emerald-500/15",
-    accent: "#10b981",
-    rowBg: "bg-emerald-700/80",
-  },
 };
 
 const TEAM_NAMES: Record<string, string> = {
-  SMB: "SMB Knight Riders",
-  ETS: "ETS Super Kings",
-  PHLY: "PHLY Titans",
-  Training: "Training Royal Challengers",
+  SMB: "Mumbai Indians",
+  ETS: "Chennai Super Kings",
+  PHLY: "Lucknow Super Giants",
+  Training: "Royal Challengers Bengaluru",
 };
 
 const TEAM_LOGOS: Record<string, string> = {
-  SMB: "⚔️",
+  SMB: "🔵",
   ETS: "🦁",
-  PHLY: "🛡️",
+  PHLY: "🦏",
   Training: "👑",
 };
 

@@ -2,22 +2,22 @@ import { useState, useEffect, useRef, useCallback } from "react";
 
 const TEAM_COLORS: Record<string, { bg: string; border: string; text: string; gradient: string; light: string; accent: string }> = {
   SMB: { bg: "bg-blue-600", border: "border-blue-500", text: "text-blue-400", gradient: "from-blue-900 via-blue-800 to-blue-700", light: "bg-blue-500/15", accent: "#3b82f6" },
-  ETS: { bg: "bg-red-600", border: "border-red-500", text: "text-red-400", gradient: "from-red-900 via-red-800 to-red-700", light: "bg-red-500/15", accent: "#ef4444" },
-  PHLY: { bg: "bg-purple-700", border: "border-purple-500", text: "text-purple-300", gradient: "from-purple-900 via-purple-800 to-purple-700", light: "bg-purple-500/15", accent: "#a855f7" },
-  Training: { bg: "bg-emerald-600", border: "border-emerald-500", text: "text-emerald-400", gradient: "from-emerald-900 via-emerald-800 to-emerald-700", light: "bg-emerald-500/15", accent: "#10b981" },
+  ETS: { bg: "bg-yellow-600", border: "border-yellow-500", text: "text-yellow-400", gradient: "from-yellow-900 via-yellow-800 to-yellow-700", light: "bg-yellow-500/15", accent: "#eab308" },
+  PHLY: { bg: "bg-cyan-600", border: "border-cyan-500", text: "text-cyan-300", gradient: "from-cyan-900 via-cyan-800 to-cyan-700", light: "bg-cyan-500/15", accent: "#06b6d4" },
+  Training: { bg: "bg-red-600", border: "border-red-500", text: "text-red-400", gradient: "from-red-900 via-red-800 to-red-700", light: "bg-red-500/15", accent: "#ef4444" },
 };
 
 const TEAM_NAMES: Record<string, string> = {
-  SMB: "SMB Knight Riders",
-  ETS: "ETS Super Kings",
-  PHLY: "PHLY Titans",
-  Training: "Training Royal Challengers",
+  SMB: "Mumbai Indians",
+  ETS: "Chennai Super Kings",
+  PHLY: "Lucknow Super Giants",
+  Training: "Royal Challengers Bengaluru",
 };
 
 const TEAM_LOGOS: Record<string, string> = {
-  SMB: "⚔️",
+  SMB: "🔵",
   ETS: "🦁",
-  PHLY: "🛡️",
+  PHLY: "🦏",
   Training: "👑",
 };
 
