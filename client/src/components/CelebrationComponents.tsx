@@ -191,19 +191,23 @@ function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: numb
           <span className={`${isDsat ? "text-red-400" : "text-amber-400"} text-lg font-bold animate-bounce inline-block`}>{headerText}</span>
         </div>
         <div className={`bg-gradient-to-br ${colors.gradient} rounded-3xl p-8 border-2 ${colors.border}/50 shadow-2xl max-w-md mx-auto relative overflow-hidden`}>
-          {teamLogoSrc && <img src={teamLogoSrc} alt="" className="absolute -right-6 -top-6 opacity-[0.12] w-32 h-32 object-contain" />}
+          {teamLogoSrc && <img src={teamLogoSrc} alt="" className="absolute -right-2 -top-2 opacity-[0.18] w-40 h-40 object-contain" />}
           <div className="absolute -left-4 -bottom-4 opacity-[0.04] text-[100px] rotate-12">🏆</div>
           <div className="relative z-10">
             <div className="flex items-center gap-4 mb-5">
               <div className="relative">
                 <CelebrationAvatar name={csat.agentName} photo={csat.agentPhoto} className={`border-4 ${colors.border} shadow-xl`} />
-                {teamLogoSrc && <img src={teamLogoSrc} alt="" className="absolute -bottom-2 -right-2 w-8 h-8 object-contain drop-shadow-lg" />}
+                {teamLogoSrc && (
+                  <div className="absolute -bottom-3 -right-3 w-10 h-10 rounded-full bg-white/90 flex items-center justify-center shadow-lg border-2 border-white">
+                    <img src={teamLogoSrc} alt="" className="w-7 h-7 object-contain" />
+                  </div>
+                )}
               </div>
               <div>
                 <h2 className="text-white font-extrabold text-2xl leading-tight">{csat.agentName}</h2>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className={`inline-flex items-center text-xs font-bold ${colors.text} ${colors.light} px-3 py-1 rounded-full border ${colors.border}/30`}>
-                    {teamLogoSrc && <img src={teamLogoSrc} alt="" className="w-5 h-5 object-contain mr-1.5" />}
+                  <span className={`inline-flex items-center text-xs font-bold ${colors.text} ${colors.light} px-3 py-1.5 rounded-full border ${colors.border}/30`}>
+                    {teamLogoSrc && <img src={teamLogoSrc} alt="" className="w-6 h-6 object-contain mr-1.5" />}
                     {TEAM_NAMES[csat.agentTeam] || csat.agentTeam}
                   </span>
                 </div>
