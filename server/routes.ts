@@ -370,23 +370,22 @@ export async function registerRoutes(
       
       const leaderboard = agentsList.map(agent => {
         const agentScores = allScores.filter(s => s.agentId === agent.id);
-        let iplRuns = 0, iplWickets = 0, iplEarnings = 0;
+        let iplRuns = 0, iplWickets = 0;
+        const isETS = agent.team === 'ETS';
+        const multiplier = isETS ? 2 : 1;
         
         agentScores.forEach(s => {
           const count = s.count || 1;
           if (s.type === 'escalation') {
             iplWickets += count;
           } else if (s.type === 'email' && s.value === null) {
-            iplRuns += 10 * count;
-            iplEarnings += 100 * count;
+            iplRuns += 6 * multiplier * count;
           } else if (s.value !== null && s.value !== undefined) {
             if (s.value >= 9) {
-              iplRuns += 10 * count;
-              iplEarnings += 100 * count;
+              iplRuns += 6 * multiplier * count;
             } else if (s.value <= 6) {
-              iplRuns -= 10 * count;
+              iplRuns -= 6 * multiplier * count;
               iplWickets += count;
-              iplEarnings -= 100 * count;
             }
           }
         });
@@ -398,7 +397,6 @@ export async function registerRoutes(
           team: agent.team,
           iplRuns,
           iplWickets,
-          iplEarnings,
         };
       });
 

@@ -152,13 +152,12 @@ interface TeamScore {
   code: string;
   runs: number;
   wickets: number;
-  earnings: number;
   players: any[];
-  runRate: string;
+  avgRuns: string;
 }
 
 function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
-  const sorted = [...teams].sort((a, b) => b.runs - a.runs);
+  const sorted = [...teams].sort((a, b) => parseFloat(b.avgRuns) - parseFloat(a.avgRuns));
 
   return (
     <div className="mb-8" data-testid="cricket-scoreboard">
@@ -166,7 +165,7 @@ function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
         <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-500/30 rounded-full px-5 py-2 mb-3">
           <span className="text-amber-400 text-sm font-bold uppercase tracking-wider">IPL CSAT Premier League {new Date().getFullYear()}</span>
         </div>
-        <p className="text-slate-400 text-xs">9-10 = 10 Runs, 7-8 = Dot Ball, ≤6 = -10 Runs + Wicket, Email = 10 Runs | CSAT = ₹100, DSAT = -₹100</p>
+        <p className="text-slate-400 text-xs">9-10 = 6 Runs, 7-8 = Dot Ball, ≤6 = -6 Runs + Wicket, Email = 6 Runs | CSK scores 2x | Team Score = Average</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -199,10 +198,8 @@ function CricketScoreboard({ teams }: { teams: TeamScore[] }) {
                     {team.runs}<span className="text-white/40 text-2xl">/{team.wickets}</span>
                   </div>
                   <div className="flex items-center justify-between mt-1">
-                    <p className="text-white/50 text-xs">RR: {team.runRate}</p>
-                    <p className={`text-xs font-bold ${team.earnings >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                      {team.earnings < 0 ? "-" : ""}₹{Math.abs(team.earnings).toLocaleString()}
-                    </p>
+                    <p className="text-white/50 text-xs">Avg: {team.avgRuns}</p>
+                    <p className="text-white/50 text-xs">{team.players.length} players</p>
                   </div>
                 </div>
               </div>
@@ -255,14 +252,13 @@ function BroadcastTable({ agents, orangeCapAgent }: { agents: any[]; orangeCapAg
           <span className="text-slate-900/60 font-bold text-lg">IPL CSAT {new Date().getFullYear()}</span>
         </div>
 
-        <div className="grid grid-cols-[3rem_1fr_5rem_5rem_5rem_5rem_7rem] gap-0 px-4 py-2.5 bg-slate-800/80 border-b border-white/10">
+        <div className="grid grid-cols-[3rem_1fr_5rem_5rem_5rem_5rem] gap-0 px-4 py-2.5 bg-slate-800/80 border-b border-white/10">
           <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">#</div>
           <div className="text-slate-400 font-bold text-xs uppercase tracking-wider pl-2">Player</div>
           <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Runs</div>
           <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Wkts</div>
           <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">SR</div>
           <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-center">Net</div>
-          <div className="text-slate-400 font-bold text-xs uppercase tracking-wider text-right pr-2">Earned</div>
         </div>
 
         {agents.map((agent: any, index: number) => {
@@ -278,7 +274,7 @@ function BroadcastTable({ agents, orangeCapAgent }: { agents: any[]; orangeCapAg
           return (
             <div
               key={agent.id}
-              className={`grid grid-cols-[3rem_1fr_5rem_5rem_5rem_5rem_7rem] gap-0 items-center px-4 border-b border-white/5 transition-all ${colors.rowBg} ${
+              className={`grid grid-cols-[3rem_1fr_5rem_5rem_5rem_5rem] gap-0 items-center px-4 border-b border-white/5 transition-all ${colors.rowBg} ${
                 rank === 1 ? "ring-1 ring-amber-400/40" : ""
               }`}
               style={{ minHeight: "3.5rem" }}
@@ -332,10 +328,6 @@ function BroadcastTable({ agents, orangeCapAgent }: { agents: any[]; orangeCapAg
               <div className={`text-center font-bold text-lg ${netRuns >= 0 ? "text-emerald-400" : "text-red-400"}`}>
                 {netRuns}
               </div>
-
-              <div className={`text-right pr-2 font-extrabold text-2xl ${(agent.iplEarnings || 0) < 0 ? "text-red-400" : "text-emerald-400"}`}>
-                {(agent.iplEarnings || 0) < 0 ? "-" : ""}₹{Math.abs(agent.iplEarnings || 0).toLocaleString()}
-              </div>
             </div>
           );
         })}
@@ -374,33 +366,25 @@ export default function IPL() {
   }, []);
 
   const teamScores: TeamScore[] = useMemo(() => {
-    const teamMap: Record<string, { runs: number; wickets: number; earnings: number; players: any[] }> = {};
+    const teamMap: Record<string, { runs: number; wickets: number; players: any[] }> = {};
     const teamOrder = ["SMB", "ETS", "PHLY", "Training"];
-    teamOrder.forEach(t => { teamMap[t] = { runs: 0, wickets: 0, earnings: 0, players: [] }; });
+    teamOrder.forEach(t => { teamMap[t] = { runs: 0, wickets: 0, players: [] }; });
 
     leaderboard.forEach((agent: any) => {
       const team = agent.team || "Unassigned";
-      if (!teamMap[team]) teamMap[team] = { runs: 0, wickets: 0, earnings: 0, players: [] };
+      if (!teamMap[team]) teamMap[team] = { runs: 0, wickets: 0, players: [] };
       teamMap[team].runs += agent.iplRuns || 0;
       teamMap[team].wickets += agent.iplWickets || 0;
-      teamMap[team].earnings += agent.iplEarnings || 0;
       teamMap[team].players.push(agent);
     });
-
-    const now = new Date();
-    const year = now.getFullYear();
-    const aprilStart = new Date(year, 3, 1);
-    const isApril = now.getMonth() === 3;
-    const dayOfApril = isApril ? Math.max(1, Math.min(30, Math.floor((now.getTime() - aprilStart.getTime()) / (1000 * 60 * 60 * 24)) + 1)) : (now < aprilStart ? 1 : 30);
 
     return Object.entries(teamMap).map(([code, data]) => ({
       name: TEAM_NAMES[code] || code,
       code,
       runs: data.runs,
       wickets: data.wickets,
-      earnings: data.earnings,
       players: data.players,
-      runRate: dayOfApril > 0 ? (data.runs / dayOfApril).toFixed(2) : "0.00",
+      avgRuns: data.players.length > 0 ? (data.runs / data.players.length).toFixed(1) : "0.0",
     }));
   }, [leaderboard]);
 

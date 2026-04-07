@@ -179,7 +179,9 @@ function CelebrationCard({ csat, index, total }: { csat: RecentCsat; index: numb
   const colors = TEAM_COLORS[csat.agentTeam] || TEAM_COLORS.SMB;
   const teamLogoSrc = TEAM_LOGO_IMGS[csat.agentTeam];
   const isDsat = csat.value !== null && csat.value < 7;
-  const reward = isDsat ? "-₹100" : "+₹100";
+  const isCSK = csat.agentTeam === "ETS";
+  const runsGained = isDsat ? -(6 * (isCSK ? 2 : 1)) : (6 * (isCSK ? 2 : 1));
+  const reward = isDsat ? `${runsGained} Runs` : `+${runsGained} Runs`;
   const rewardColor = isDsat ? "text-red-400" : "text-emerald-400";
   const headerText = isDsat ? "💥 WICKET! DSAT! 💥" : "🏏 BOUNDARY! NEW CSAT! 🏏";
 
